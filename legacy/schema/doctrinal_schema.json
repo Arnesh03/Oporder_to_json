@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "required": ["doc_id", "echelon", "tasks"],
+  "properties": {
+    "doc_id": {
+      "type": "string"
+    },
+    "echelon": {
+      "type": "string",
+      "enum": ["battalion"]
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unit", "action", "objective"],
+        "properties": {
+          "unit": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "objective": {
+            "type": "string"
+          },
+          "location": {
+            "type": ["string", "null"]
+          },
+          "time": {
+            "type": ["object", "null"]
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

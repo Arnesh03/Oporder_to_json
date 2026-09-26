@@ -1,0 +1,251 @@
+{
+  "schema_version": "bn_opord_schema_v1",
+  "doc_id": "",
+  "classification": "",
+  "echelon": "battalion",
+  "doctrine_source": "",
+  "metadata": {
+    "issuing_hq": "",
+    "opord_number": "",
+    "operation_name": "",
+    "issue_time_iso": "",
+    "time_zone": "",
+    "location": "",
+    "references": []
+  },
+  "terrain": {
+    "text": "",
+    "diagrams": [
+      {
+        "ref": "",
+        "type": "",
+        "file": ""
+      }
+    ]
+  },
+  "situation": {
+    "higher_intent_text": "",
+    "higher_intent_unit": "",
+    "enemy": {
+      "text": "",
+      "coa_summary": "",
+      "strength_estimate": "",
+      "dispositions": "",
+      "capabilities": "",
+      "vulnerabilities": ""
+    },
+    "friendly": {
+      "text": "",
+      "higher_scheme_of_maneuver": "",
+      "adjacent_units": [
+        {
+          "unit_id": "",
+          "role": "",
+          "task_summary": ""
+        }
+      ]
+    },
+    "civil": {
+      "text": ""
+    },
+    "assumptions": [],
+    "constraints": []
+  },
+  "mission": {
+    "unit": "",
+    "task_verb": "",
+    "objectives": [""],
+    "time": {
+      "kind": "",
+      "raw": "",
+      "start_iso": "",
+      "end_iso": "",
+      "reference": "",
+      "offset_minutes": null
+    },
+    "purpose": ""
+  },
+  "phases": [
+    {
+      "phase_id": "",
+      "name": "",
+      "sequence": 1,
+      "time": {
+        "kind": "",
+        "raw": "",
+        "start_iso": "",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": ""
+    }
+  ],
+  "grouping": {
+    "units": [
+      {
+        "unit_id": "",
+        "name": "",
+        "echelon": "",
+        "unit_type": "",
+        "parent_id": "",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "",
+        "effective_to_phase": ""
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "",
+        "from_unit": "",
+        "to_unit": "",
+        "relation_type": "",
+        "phase_id": "",
+        "notes": ""
+      }
+    ]
+  },
+  "locations": [
+    {
+      "loc_id": "",
+      "name": "",
+      "type": "",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    }
+  ],
+  "control_measures": {
+    "boundaries": [
+      {
+        "cm_id": "",
+        "name": "",
+        "type": "",
+        "geometry_wkt": "",
+        "applies_to": []
+      }
+    ],
+    "phase_lines": [
+      {
+        "cm_id": "",
+        "name": "",
+        "geometry_wkt": "",
+        "sequence": 1
+      }
+    ],
+    "objectives": [
+      {
+        "cm_id": "",
+        "name": "",
+        "loc_id": "",
+        "priority": 1
+      }
+    ],
+    "other": []
+  },
+  "tasks": [
+    {
+      "task_id": "",
+      "parent_id": "",
+      "phase_id": "",
+      "sequence": 1,
+      "unit": "",
+      "supported_unit": "",
+      "task_verb": "",
+      "task_type": "",
+      "is_main_effort": false,
+      "objective_refs": [
+        {
+          "loc_id": "",
+          "cm_id": "",
+          "description": ""
+        }
+      ],
+      "axis": "",
+      "time": {
+        "kind": "",
+        "raw": "",
+        "start_iso": "",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "",
+      "conditions": {
+        "trigger": "",
+        "on_order": false,
+        "be_prepared": false,
+        "end_state": ""
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [],
+      "notes": ""
+    }
+  ],
+  "coordinating_instructions": {
+    "codewords": [
+      {
+        "name": "",
+        "meaning": "",
+        "trigger_condition": "",
+        "applies_to_units": []
+      }
+    ],
+    "rules_of_engagement": "",
+    "safety": "",
+    "movement_control": "",
+    "other": []
+  },
+  "fires": {
+    "fire_support_coordination_measures": [],
+    "priority_of_fires": "",
+    "fires_tasks": []
+  },
+  "sustainment": {
+    "text": "",
+    "logistics": "",
+    "medical": "",
+    "recovery": "",
+    "resupply": ""
+  },
+  "command_and_signal": {
+    "command": {
+      "commander": "",
+      "succession": [],
+      "cp_locations": [
+        {
+          "phase_id": "",
+          "loc_id": ""
+        }
+      ]
+    },
+    "signal": {
+      "nets": [
+        {
+          "name": "",
+          "purpose": "",
+          "primary_freq": "",
+          "alternate_freq": ""
+        }
+      ],
+      "time_zone": "",
+      "pace_plan": ""
+    }
+  },
+  "annotations": {
+    "source_text_spans": [],
+    "analyst_comments": ""
+  }
+}

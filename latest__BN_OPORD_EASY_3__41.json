@@ -1,0 +1,393 @@
+{
+  "schema_version": "bn_opord_schema_v1",
+  "doc_id": "BN_OPORD_EASY_3",
+  "classification": "",
+  "echelon": "battalion",
+  "doctrine_source": "",
+  "metadata": {
+    "issuing_hq": "12_Inf_Bn",
+    "opord_number": "",
+    "operation_name": "OPERATION QUIET SHIELD",
+    "issue_time_iso": "",
+    "time_zone": "ZULU",
+    "location": "",
+    "references": []
+  },
+  "terrain": {
+    "text": "",
+    "diagrams": []
+  },
+  "situation": {
+    "higher_intent_text": "99 Infantry Brigade secures the western approaches to the division sector by clearing enemy light forces from villages astride the RIDGELINE ROUTE. 12 Infantry Battalion is tasked to clear and secure the village of OAKRIDGE in order to deny the enemy a base for small-unit attacks against the brigade’s supply route.",
+    "higher_intent_unit": "99 Infantry Brigade",
+    "enemy": {
+      "text": "An enemy light infantry squad (10–12 personnel) is assessed to occupy OAKRIDGE and use it as a patrol base.",
+      "coa_summary": "Their most likely course of action is to delay our forces and then withdraw north once they are under pressure.",
+      "strength_estimate": "10–12 personnel",
+      "dispositions": "Occupy OAKRIDGE as a patrol base.",
+      "capabilities": "Lightly equipped with assault rifles and a small number of machine guns.",
+      "vulnerabilities": "Limited fortifications and no armored vehicles."
+    },
+    "friendly": {
+      "text": "12 Infantry Battalion attacks with three rifle companies (A, B, C).",
+      "higher_scheme_of_maneuver": "99 Infantry Brigade secures western approaches by clearing enemy from villages.",
+      "adjacent_units": []
+    },
+    "civil": {
+      "text": "OAKRIDGE is a small rural village with a limited resident population. Some civilians may remain in their homes. Civil structures should be preserved where possible."
+    },
+    "assumptions": [
+      "Weather permits dismounted movement and observation from nearby high ground.",
+      "Enemy has no indirect fire assets and no vehicle support."
+    ],
+    "constraints": [
+      "Minimize damage to civilian homes and key infrastructure in OAKRIDGE.",
+      "Do not engage targets outside the immediate village area without battalion commander approval."
+    ]
+  },
+  "mission": {
+    "unit": "12_Inf_Bn",
+    "task_verb": "attack",
+    "objectives": [
+      "clear and secure the village of OAKRIDGE (OBJ OAKRIDGE)"
+    ],
+    "time": {
+      "kind": "no_later_than",
+      "raw": "not later than 0600Z 22 May 25",
+      "start_iso": "",
+      "end_iso": "2025-05-22T06:00:00Z",
+      "reference": "",
+      "offset_minutes": null
+    },
+    "purpose": "in order to deny the enemy a patrol base threatening brigade supply routes"
+  },
+  "phases": [
+    {
+      "phase_id": "P1",
+      "name": "PHASE 1",
+      "sequence": 1,
+      "time": {
+        "kind": "absolute",
+        "raw": "begins on order; H-hour 0530Z 22 May 25",
+        "start_iso": "2025-05-22T05:30:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "to clear and secure OBJ OAKRIDGE"
+    }
+  ],
+  "grouping": {
+    "units": [
+      {
+        "unit_id": "12_Inf_Bn",
+        "name": "12 Infantry Battalion",
+        "echelon": "battalion",
+        "unit_type": "InfantryBattalion",
+        "parent_id": "",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "P1",
+        "effective_to_phase": ""
+      },
+      {
+        "unit_id": "A_Coy",
+        "name": "A Company",
+        "echelon": "company",
+        "unit_type": "InfantryCompany",
+        "parent_id": "12_Inf_Bn",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "P1",
+        "effective_to_phase": ""
+      },
+      {
+        "unit_id": "B_Coy",
+        "name": "B Company",
+        "echelon": "company",
+        "unit_type": "InfantryCompany",
+        "parent_id": "12_Inf_Bn",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "P1",
+        "effective_to_phase": ""
+      },
+      {
+        "unit_id": "C_Coy",
+        "name": "C Company",
+        "echelon": "company",
+        "unit_type": "InfantryCompany",
+        "parent_id": "12_Inf_Bn",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "P1",
+        "effective_to_phase": ""
+      }
+    ],
+    "relations": [
+      {
+        "relation_id": "REL1",
+        "from_unit": "12_Inf_Bn",
+        "to_unit": "A_Coy",
+        "relation_type": "organic",
+        "phase_id": "P1",
+        "notes": ""
+      },
+      {
+        "relation_id": "REL2",
+        "from_unit": "12_Inf_Bn",
+        "to_unit": "B_Coy",
+        "relation_type": "organic",
+        "phase_id": "P1",
+        "notes": ""
+      },
+      {
+        "relation_id": "REL3",
+        "from_unit": "12_Inf_Bn",
+        "to_unit": "C_Coy",
+        "relation_type": "organic",
+        "phase_id": "P1",
+        "notes": ""
+      }
+    ]
+  },
+  "locations": [
+    {
+      "loc_id": "LOC_OAKRIDGE",
+      "name": "OAKRIDGE",
+      "type": "village",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    },
+    {
+      "loc_id": "LOC_ASSEMBLY_CHARLIE",
+      "name": "ASSEMBLY AREA CHARLIE",
+      "type": "assembly_area",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    },
+    {
+      "loc_id": "LOC_OVERWATCH_SPIRE",
+      "name": "OVERWATCH SPIRE",
+      "type": "hill",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    },
+    {
+      "loc_id": "LOC_AXIS_IRON",
+      "name": "AXIS IRON",
+      "type": "axis_of_advance",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    }
+  ],
+  "control_measures": {
+    "boundaries": [],
+    "phase_lines": [],
+    "objectives": [
+      {
+        "cm_id": "OBJ_OAKRIDGE",
+        "name": "OBJ OAKRIDGE",
+        "loc_id": "LOC_OAKRIDGE",
+        "priority": 1
+      }
+    ],
+    "other": []
+  },
+  "tasks": [
+    {
+      "task_id": "T1",
+      "parent_id": "12_Inf_Bn",
+      "phase_id": "P1",
+      "sequence": 1,
+      "unit": "A_Coy",
+      "supported_unit": "",
+      "task_verb": "attack",
+      "task_type": "main",
+      "is_main_effort": true,
+      "objective_refs": [
+        {
+          "loc_id": "LOC_OAKRIDGE",
+          "cm_id": "OBJ_OAKRIDGE",
+          "description": "clear and secure OBJ OAKRIDGE"
+        }
+      ],
+      "axis": "AXIS IRON",
+      "time": {
+        "kind": "absolute",
+        "raw": "H-hour 0530Z 22 May 25",
+        "start_iso": "2025-05-22T05:30:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "to remove enemy forces from the village and deny the enemy use of OAKRIDGE as a patrol base",
+      "conditions": {
+        "trigger": "",
+        "on_order": false,
+        "be_prepared": false,
+        "end_state": ""
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [],
+      "notes": ""
+    },
+    {
+      "task_id": "T2",
+      "parent_id": "12_Inf_Bn",
+      "phase_id": "P1",
+      "sequence": 2,
+      "unit": "B_Coy",
+      "supported_unit": "A_Coy",
+      "task_verb": "occupy",
+      "task_type": "supporting",
+      "is_main_effort": false,
+      "objective_refs": [
+        {
+          "loc_id": "LOC_OVERWATCH_SPIRE",
+          "cm_id": "",
+          "description": "observe approaches to OAKRIDGE"
+        }
+      ],
+      "axis": "",
+      "time": {
+        "kind": "absolute",
+        "raw": "during PHASE 1",
+        "start_iso": "2025-05-22T05:30:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "to detect enemy movement and assist A Company’s attack by observation and controlled fires",
+      "conditions": {
+        "trigger": "",
+        "on_order": false,
+        "be_prepared": false,
+        "end_state": ""
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [],
+      "notes": ""
+    },
+    {
+      "task_id": "T3",
+      "parent_id": "12_Inf_Bn",
+      "phase_id": "P1",
+      "sequence": 3,
+      "unit": "C_Coy",
+      "supported_unit": "",
+      "task_verb": "serve",
+      "task_type": "reserve",
+      "is_main_effort": false,
+      "objective_refs": [],
+      "axis": "",
+      "time": {
+        "kind": "absolute",
+        "raw": "during PHASE 1",
+        "start_iso": "2025-05-22T05:30:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "to provide flexibility and depth to the battalion’s operation and secure gains around the village",
+      "conditions": {
+        "trigger": "on order",
+        "on_order": true,
+        "be_prepared": true,
+        "end_state": ""
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [],
+      "notes": ""
+    }
+  ],
+  "coordinating_instructions": {
+    "codewords": [],
+    "rules_of_engagement": "minimize damage to civilian homes; no fires outside the immediate OAKRIDGE area without battalion commander approval",
+    "safety": "",
+    "movement_control": "",
+    "other": []
+  },
+  "fires": {
+    "fire_support_coordination_measures": [],
+    "priority_of_fires": "",
+    "fires_tasks": []
+  },
+  "sustainment": {
+    "text": "",
+    "logistics": "All companies carry ammunition, water, and rations for 24 hours of operations.",
+    "medical": "Casualty collection point initially at ASSEMBLY AREA CHARLIE; evacuation coordinated to higher medical facilities.",
+    "recovery": "",
+    "resupply": "Resupply of ammunition and water occurs on order after OBJ OAKRIDGE is secured."
+  },
+  "command_and_signal": {
+    "command": {
+      "commander": "CO 12_Inf_Bn",
+      "succession": [],
+      "cp_locations": [
+        {
+          "phase_id": "P1",
+          "loc_id": "LOC_ASSEMBLY_CHARLIE"
+        }
+      ]
+    },
+    "signal": {
+      "nets": [
+        {
+          "name": "BN CMD NET 1",
+          "purpose": "primary battalion command net",
+          "primary_freq": "",
+          "alternate_freq": "BN CMD NET 2"
+        }
+      ],
+      "time_zone": "ZULU",
+      "pace_plan": ""
+    }
+  },
+  "annotations": {
+    "source_text_spans": [],
+    "analyst_comments": ""
+  }
+}

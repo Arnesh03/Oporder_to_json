@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "updated": "2026-09-17T21:20:28+00:00",
+  "scores": {
+    "dev": 97.6,
+    "test": 97.6
+  },
+  "classifier_examples": [],
+  "extraction_examples": {
+    "CAPTURE": [
+      {
+        "command": "101 Engineer Regiment will capture Objective Iron to support the engineer breach, BY 2215 hrs 18 Apr 25.",
+        "expected": {
+          "unit": "101 Engineer Regiment",
+          "objective": "Objective Iron",
+          "forming_up_point": null,
+          "time_type": "BY",
+          "time": "2215 hrs 18 Apr 25"
+        }
+      },
+      {
+        "command": "Sikh Regiment Alpha Company will capture Objective Granite EBNLT 0430 hrs 14 Mar 25.",
+        "expected": {
+          "unit": "Sikh Regiment Alpha Company",
+          "objective": "Objective Granite",
+          "attached_troops": null,
+          "time_type": "EBNLT",
+          "time": "0430 hrs 14 Mar 25"
+        }
+      }
+    ]
+  },
+  "field_rules": {
+    "CAPTURE": [
+      "time: copy the value exactly as the order writes it — here the correct value was \"2215 hrs 18 Apr 25\", not \"None\".",
+      "time_type: copy the value exactly as the order writes it — here the correct value was \"BY\", not \"None\".",
+      "time: copy the value exactly as the order writes it — here the correct value was \"0430 hrs 14 Mar 25\", not \"None\".",
+      "time_type: copy the value exactly as the order writes it — here the correct value was \"EBNLT\", not \"None\"."
+    ]
+  }
+}

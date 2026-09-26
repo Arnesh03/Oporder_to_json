@@ -1,0 +1,476 @@
+{
+  "schema_version": "bn_opord_schema_v1",
+  "doc_id": "BN_OPORD_EASYMED_1",
+  "classification": "UNCLASSIFIED",
+  "echelon": "battalion",
+  "doctrine_source": "Synthetic example for BN OPORD to JSON (OPERATION TWIN VILLAGE)",
+
+  "metadata": {
+    "issuing_hq": "12 Infantry Battalion",
+    "opord_number": "004",
+    "operation_name": "OPERATION TWIN VILLAGE",
+    "issue_time_iso": "2025-05-24T04:00:00Z",
+    "time_zone": "Z",
+    "location": "NORTHRIDGE and SOUTHRIDGE area along ROUTE LION",
+    "references": []
+  },
+
+  "terrain": {
+    "text": "NORTHRIDGE and SOUTHRIDGE are small villages astride ROUTE LION in a shallow valley. ASSEMBLY AREA LIMA lies to the west in covered terrain suitable for staging the battalion. The approaches allow dismounted movement and observation from low surrounding ground.",
+    "diagrams": []
+  },
+
+  "situation": {
+    "higher_intent_text": "99 Infantry Brigade secures the central valley by clearing enemy light forces from villages along ROUTE LION to protect the division’s main supply route.",
+    "higher_intent_unit": "99 Infantry Brigade",
+    "enemy": {
+      "text": "Enemy light infantry elements occupy the twin villages of NORTHRIDGE and SOUTHRIDGE.",
+      "coa_summary": "Enemy will likely delay our advance from buildings and prepared positions, then attempt to withdraw east under pressure.",
+      "strength_estimate": "Two light infantry squads, approximately 20-24 personnel with small arms and a few machine guns; no armored vehicles and no indirect fire assets.",
+      "dispositions": "Enemy forces are assessed to be split between NORTHRIDGE and SOUTHRIDGE, occupying key buildings and street junctions.",
+      "capabilities": "Capable of short-duration defense, local counterattacks, and limited night movement.",
+      "vulnerabilities": "Limited manpower, no armored support, basic fortifications only, and reliance on buildings in two separated villages."
+    },
+    "friendly": {
+      "text": "12 Infantry Battalion attacks with three rifle companies from ASSEMBLY AREA LIMA to clear and secure the twin villages.",
+      "higher_scheme_of_maneuver": "99 Infantry Brigade attacks along ROUTE LION, using 12_Inf_Bn to clear the central villages and open the route for logistics traffic.",
+      "adjacent_units": []
+    },
+    "civil": {
+      "text": "Both villages maintain a small civilian population. Civil structures, including a clinic in SOUTHRIDGE, should be preserved where possible."
+    },
+    "assumptions": [
+      "Weather allows dismounted movement and observation around both villages.",
+      "Enemy forces remain limited to light infantry without vehicle support.",
+      "Civilians will generally avoid areas of heavy fighting once warned."
+    ],
+    "constraints": [
+      "Minimize damage to civilian infrastructure in NORTHRIDGE and SOUTHRIDGE.",
+      "Do not destroy the clinic building in SOUTHRIDGE except in self-defense.",
+      "Fires restricted to clearly identified enemy positions within or immediately around the villages."
+    ]
+  },
+
+  "mission": {
+    "unit": "12_Inf_Bn",
+    "task_verb": "attack",
+    "objectives": [
+      "Clear and secure NORTHRIDGE (OBJ NORTH) to deny the enemy a base for raids along ROUTE LION.",
+      "Clear and secure SOUTHRIDGE (OBJ SOUTH) to prevent enemy observation and interdiction of ROUTE LION."
+    ],
+    "time": {
+      "kind": "absolute",
+      "raw": "NLT 0800Z 24 May 25",
+      "start_iso": "",
+      "end_iso": "2025-05-24T08:00:00Z",
+      "reference": "",
+      "offset_minutes": null
+    },
+    "purpose": "Deny the enemy bases for raids and observation on ROUTE LION in the central valley."
+  },
+
+  "phases": [
+    {
+      "phase_id": "PHASE_1",
+      "name": "Recon and isolation of NORTHRIDGE and SOUTHRIDGE",
+      "sequence": 1,
+      "time": {
+        "kind": "absolute",
+        "raw": "0500Z 24 May 25",
+        "start_iso": "2025-05-24T05:00:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "Confirm enemy dispositions and approaches and set conditions for the clearance of both villages."
+    },
+    {
+      "phase_id": "PHASE_2",
+      "name": "Attack to clear and secure NORTHRIDGE and SOUTHRIDGE",
+      "sequence": 2,
+      "time": {
+        "kind": "none",
+        "raw": "",
+        "start_iso": "",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "Clear and secure OBJ NORTH and OBJ SOUTH and remove enemy forces from both villages."
+    }
+  ],
+
+  "grouping": {
+    "units": [
+      {
+        "unit_id": "12_Inf_Bn",
+        "name": "12 Infantry Battalion",
+        "echelon": "battalion",
+        "unit_type": "InfantryBattalion",
+        "parent_id": "",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "",
+        "effective_to_phase": ""
+      },
+      {
+        "unit_id": "A_Coy",
+        "name": "A Company",
+        "echelon": "company",
+        "unit_type": "InfantryCompany",
+        "parent_id": "12_Inf_Bn",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "PHASE_2",
+        "effective_to_phase": ""
+      },
+      {
+        "unit_id": "B_Coy",
+        "name": "B Company",
+        "echelon": "company",
+        "unit_type": "InfantryCompany",
+        "parent_id": "12_Inf_Bn",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "PHASE_2",
+        "effective_to_phase": ""
+      },
+      {
+        "unit_id": "C_Coy",
+        "name": "C Company",
+        "echelon": "company",
+        "unit_type": "InfantryCompany",
+        "parent_id": "12_Inf_Bn",
+        "specialisations": [],
+        "is_attachment": false,
+        "support_relationship": "",
+        "command_relationship": "",
+        "effective_from_phase": "PHASE_1",
+        "effective_to_phase": ""
+      }
+    ],
+    "relations": []
+  },
+
+  "locations": [
+    {
+      "loc_id": "LOC_NORTHRIDGE",
+      "name": "NORTHRIDGE",
+      "type": "village",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    },
+    {
+      "loc_id": "LOC_SOUTHRIDGE",
+      "name": "SOUTHRIDGE",
+      "type": "village",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    },
+    {
+      "loc_id": "LOC_AA_LIMA",
+      "name": "ASSEMBLY AREA LIMA",
+      "type": "assembly_area",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    },
+    {
+      "loc_id": "LOC_BN_CP_LIMA",
+      "name": "BN CP (ASSEMBLY AREA LIMA)",
+      "type": "command_post",
+      "grid": "",
+      "point": {
+        "lat": null,
+        "lon": null
+      },
+      "geometry_wkt": ""
+    }
+  ],
+
+  "control_measures": {
+    "boundaries": [],
+    "phase_lines": [],
+    "objectives": [
+      {
+        "cm_id": "OBJ_NORTH",
+        "name": "OBJ NORTH",
+        "loc_id": "LOC_NORTHRIDGE",
+        "priority": 1
+      },
+      {
+        "cm_id": "OBJ_SOUTH",
+        "name": "OBJ SOUTH",
+        "loc_id": "LOC_SOUTHRIDGE",
+        "priority": 2
+      }
+    ],
+    "other": []
+  },
+
+  "tasks": [
+    {
+      "task_id": "T1",
+      "parent_id": "",
+      "phase_id": "PHASE_1",
+      "sequence": 1,
+      "unit": "C_Coy",
+      "supported_unit": "",
+      "task_verb": "conduct_reconnaissance",
+      "task_type": "shaping",
+      "is_main_effort": false,
+      "objective_refs": [
+        {
+          "loc_id": "LOC_NORTHRIDGE",
+          "cm_id": "OBJ_NORTH",
+          "description": "Reconnoitre approaches to NORTHRIDGE (OBJ NORTH) to confirm enemy presence and routes."
+        },
+        {
+          "loc_id": "LOC_SOUTHRIDGE",
+          "cm_id": "OBJ_SOUTH",
+          "description": "Reconnoitre approaches to SOUTHRIDGE (OBJ SOUTH) to confirm enemy presence and routes."
+        }
+      ],
+      "axis": "",
+      "time": {
+        "kind": "absolute",
+        "raw": "0500Z 24 May 25",
+        "start_iso": "2025-05-24T05:00:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "Confirm enemy dispositions and movement routes around both villages and set conditions for PHASE_2 clearance.",
+      "conditions": {
+        "trigger": "At 0500Z 24 May 25 on order from Battalion HQ.",
+        "on_order": true,
+        "be_prepared": false,
+        "end_state": "Likely enemy positions and routes identified; information passed to A_Coy and B_Coy."
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [
+        "Avoid detection where possible and minimize disturbance of civilians.",
+        "Do not initiate engagement unless required for self-defense."
+      ],
+      "notes": "Short-range reconnaissance focused on confirming enemy locations and likely withdrawal routes."
+    },
+    {
+      "task_id": "T2",
+      "parent_id": "",
+      "phase_id": "PHASE_2",
+      "sequence": 2,
+      "unit": "A_Coy",
+      "supported_unit": "",
+      "task_verb": "attack",
+      "task_type": "main",
+      "is_main_effort": true,
+      "objective_refs": [
+        {
+          "loc_id": "LOC_NORTHRIDGE",
+          "cm_id": "OBJ_NORTH",
+          "description": "Clear and secure NORTHRIDGE (OBJ NORTH)."
+        }
+      ],
+      "axis": "AXIS NORTH",
+      "time": {
+        "kind": "absolute",
+        "raw": "H-hour 0630Z 24 May 25",
+        "start_iso": "2025-05-24T06:30:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "Deny the enemy use of NORTHRIDGE as a base for raids along ROUTE LION.",
+      "conditions": {
+        "trigger": "On order from Battalion HQ to commence PHASE_2.",
+        "on_order": true,
+        "be_prepared": false,
+        "end_state": "NORTHRIDGE (OBJ NORTH) cleared of enemy forces and held by A_Coy."
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [
+        "Limit fires to confirmed enemy positions within or immediately around NORTHRIDGE.",
+        "Minimize damage to civilian structures."
+      ],
+      "notes": "A_Coy is main effort for clearing OBJ NORTH."
+    },
+    {
+      "task_id": "T3",
+      "parent_id": "",
+      "phase_id": "PHASE_2",
+      "sequence": 3,
+      "unit": "B_Coy",
+      "supported_unit": "",
+      "task_verb": "attack",
+      "task_type": "supporting",
+      "is_main_effort": false,
+      "objective_refs": [
+        {
+          "loc_id": "LOC_SOUTHRIDGE",
+          "cm_id": "OBJ_SOUTH",
+          "description": "Clear and secure SOUTHRIDGE (OBJ SOUTH)."
+        }
+      ],
+      "axis": "AXIS SOUTH",
+      "time": {
+        "kind": "absolute",
+        "raw": "H-hour 0630Z 24 May 25",
+        "start_iso": "2025-05-24T06:30:00Z",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "Remove enemy from SOUTHRIDGE to prevent observation and interdiction of ROUTE LION.",
+      "conditions": {
+        "trigger": "On order from Battalion HQ to commence PHASE_2.",
+        "on_order": true,
+        "be_prepared": false,
+        "end_state": "SOUTHRIDGE (OBJ SOUTH) cleared of enemy forces and held by B_Coy."
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [
+        "Protect the clinic building in SOUTHRIDGE; only engage if used by the enemy and in self-defense.",
+        "Limit fires to confirmed enemy positions."
+      ],
+      "notes": "B_Coy is supporting effort for clearing OBJ SOUTH."
+    },
+    {
+      "task_id": "T4",
+      "parent_id": "",
+      "phase_id": "PHASE_2",
+      "sequence": 4,
+      "unit": "C_Coy",
+      "supported_unit": "",
+      "task_verb": "act_as_reserve",
+      "task_type": "reserve",
+      "is_main_effort": false,
+      "objective_refs": [
+        {
+          "loc_id": "LOC_AA_LIMA",
+          "cm_id": "",
+          "description": "Occupy ASSEMBLY AREA LIMA as battalion reserve and be prepared to reinforce A_Coy or B_Coy or block enemy withdrawal to the east."
+        }
+      ],
+      "axis": "",
+      "time": {
+        "kind": "none",
+        "raw": "",
+        "start_iso": "",
+        "end_iso": "",
+        "reference": "",
+        "offset_minutes": null
+      },
+      "purpose": "Provide flexible combat power to reinforce success or block enemy withdrawal.",
+      "conditions": {
+        "trigger": "On order from Battalion HQ to reinforce a company or block an enemy route.",
+        "on_order": true,
+        "be_prepared": true,
+        "end_state": "Threatened sector reinforced or enemy withdrawal route blocked as directed by Battalion HQ."
+      },
+      "support": {
+        "fires": [],
+        "engineers": [],
+        "other": []
+      },
+      "control_measures": [],
+      "reports": [],
+      "constraints": [],
+      "notes": "C_Coy transitions from reconnaissance in PHASE_1 to battalion reserve in PHASE_2."
+    }
+  ],
+
+  "coordinating_instructions": {
+    "codewords": [],
+    "rules_of_engagement": "Limit fires to clearly identified enemy positions within or immediately around the villages; avoid unnecessary damage to civilian structures and especially the clinic in SOUTHRIDGE.",
+    "safety": "Maintain positive identification of targets and situational awareness for civilian movement between villages.",
+    "movement_control": "All companies stage in ASSEMBLY AREA LIMA. A_Coy moves along AXIS NORTH, B_Coy along AXIS SOUTH for PHASE_2 assaults. C_Coy conducts initial reconnaissance and then remains in ASSEMBLY AREA LIMA as reserve.",
+    "other": [
+      "PHASE_1 begins at 0500Z 24 May 25.",
+      "Transition to PHASE_2 on order from Battalion HQ.",
+      "H-hour for A_Coy and B_Coy assaults is 0630Z 24 May 25."
+    ]
+  },
+
+  "fires": {
+    "fire_support_coordination_measures": [],
+    "priority_of_fires": "Priority of fires to A_Coy and B_Coy during PHASE_2.",
+    "fires_tasks": []
+  },
+
+  "sustainment": {
+    "text": "12_Inf_Bn carries ammunition, water, and rations for 24 hours of operations while clearing the twin villages.",
+    "logistics": "Follow-on resupply of ammunition and water occurs after OBJ NORTH and OBJ SOUTH are secured.",
+    "medical": "Initial casualty collection point at ASSEMBLY AREA LIMA; evacuation to higher medical facilities coordinated by battalion medical section.",
+    "recovery": "Vehicle recovery on order using battalion assets from the rear of ASSEMBLY AREA LIMA.",
+    "resupply": "Subsequent resupply coordinated once both villages are secure and ROUTE LION is open to logistics traffic."
+  },
+
+  "command_and_signal": {
+    "command": {
+      "commander": "CO 12_Inf_Bn",
+      "succession": [],
+      "cp_locations": [
+        {
+          "phase_id": "PHASE_1",
+          "loc_id": "LOC_AA_LIMA"
+        },
+        {
+          "phase_id": "PHASE_2",
+          "loc_id": "LOC_BN_CP_LIMA"
+        }
+      ]
+    },
+    "signal": {
+      "nets": [
+        {
+          "name": "BN CMD NET 1",
+          "purpose": "Primary battalion command and control net.",
+          "primary_freq": "BN_CMD_1",
+          "alternate_freq": "BN_CMD_2"
+        }
+      ],
+      "time_zone": "Z",
+      "pace_plan": "Primary: FM voice; Alternate: HF; Contingency: messenger."
+    }
+  },
+
+  "annotations": {
+    "source_text_spans": [],
+    "analyst_comments": "Synthetic BN_OPORD_EASYMED_1 created as an easy-to-medium level training example with two phases and twin village objectives (NORTHRIDGE and SOUTHRIDGE)."
+  }
+}

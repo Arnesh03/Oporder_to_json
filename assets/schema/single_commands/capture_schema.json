@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["unit", "action", "objective"],
+  "properties": {
+    "unit": {
+      "type": "string",
+      "description": "The unit tasked to capture the objective."
+    },
+    "attached_troops": {
+      "type": ["string", "null"],
+      "description": "Any attached troops supporting the unit. Set to null if none are specified."
+    },
+    "action": {
+      "type": "string",
+      "enum": ["CAPTURE"],
+      "description": "The assigned action. Always CAPTURE."
+    },
+    "objective": {
+      "type": ["string", "null"],
+      "description": "The primary objective to be captured. Set to null if none is specified."
+    },
+    "sub_objectives": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of subordinate objectives included in the task."
+    },
+    "forming_up_point": {
+      "type": ["string", "null"],
+      "description": "Forming Up Point (FUP) or grid location, if specified."
+    },
+    "location": {
+      "type": ["string", "null"],
+      "description": "General location or area of the objective."
+    },
+    "time_type": {
+      "type": ["string", "null"],
+      "enum": ["BY", "EBNLT", null],
+      "description": "Type of time constraint."
+    },
+    "time": {
+      "type": ["string", "null"],
+      "description": "Deadline for capture."
+    },
+    "start_time": {
+      "type": ["string", "null"],
+      "description": "Time the capture operation begins, formatting preserved (e.g., 0600Z, H-Hour). Set to null if not specified."
+    },
+    "end_time": {
+      "type": ["string", "null"],
+      "description": "Required completion time with its qualifier, formatting preserved (e.g., BY 0300 hrs 11 Feb 25). Set to null if not specified."
+    },
+    "phase": {
+      "type": ["string", "null"],
+      "description": "Operational phase, if specified."
+    },
+    "purpose": {
+      "type": ["string", "null"],
+      "description": "Purpose of the capture mission."
+    },
+    "conditions": {
+      "type": ["string", "null"],
+      "description": "Any conditional instructions."
+    }
+  },
+  "additionalProperties": false
+}

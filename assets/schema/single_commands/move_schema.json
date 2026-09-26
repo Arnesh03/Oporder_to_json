@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["unit", "action", "from", "to", "location"],
+  "properties": {
+    "unit": {
+      "type": "string",
+      "description": "The unit or entity being commanded to move."
+    },
+    "action": {
+      "type": "string",
+      "description": "The verb or phrase denoting movement (e.g., advance, proceed)."
+    },
+    "from": {
+      "type": ["string", "null"],
+      "description": "The starting location of the movement, if specified. Set to null if not specified."
+    },
+    "to": {
+      "type": ["string", "null"],
+      "description": "The destination point or grid coordinates. Set to null if no destination is specified."
+    },
+    "location": {
+      "type": ["string", "null"],
+      "description": "The general location or area where the movement takes place, if specified. Set to null if not specified."
+    },
+    "route": {
+      "type": ["string", "null"],
+      "description": "The route or path to be taken. Set to null if not specified."
+    },
+    "eta": {
+      "type": ["string", "null"],
+      "description": "The estimated time of arrival or any time restriction. Set to null if not specified."
+    },
+    "start_time": {
+      "type": ["string", "null"],
+      "description": "Movement initiation time, original formatting preserved (e.g., 0600Z). Set to null if not specified."
+    },
+    "end_time": {
+      "type": ["string", "null"],
+      "description": "Required completion or arrival time (e.g., NLT 1800Z). Set to null if not specified."
+    },
+    "purpose": {
+      "type": ["string", "null"],
+      "description": "Purpose of the movement (e.g., in order to secure OBJ IRON). Set to null if not specified."
+    },
+    "conditions": {
+      "type": ["string", "null"],
+      "description": "Any conditional instructions (e.g., 'If blocked, reroute...'). Set to null if none."
+    }
+  },
+  "additionalProperties": false
+}

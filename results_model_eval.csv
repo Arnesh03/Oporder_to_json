@@ -1,0 +1,4 @@
+example_id,backend,model,shape_errors,semantic_errors,semantic_warnings,mission_field_accuracy,task_field_accuracy,unit_field_accuracy,exp_score,error
+BN_OPORD_EASY_3,openrouter,openai/gpt-5.2,,,,,,,,RuntimeError: OPENROUTER_API_KEY missing
+BN_OPORD_EASY_3,openrouter,qwen/qwen-2.5-7b-instruct,,,,,,,,RuntimeError: OPENROUTER_API_KEY missing
+BN_OPORD_EASY_3,openrouter,x-ai/grok-3-mini,,,,,,,,RuntimeError: OPENROUTER_API_KEY missing

@@ -1,0 +1,41 @@
+[
+  {
+    "example_id": "BN_OPORD_EASY_3",
+    "backend": "openrouter",
+    "model": "openai/gpt-5.2",
+    "shape_errors": "",
+    "semantic_errors": "",
+    "semantic_warnings": "",
+    "mission_field_accuracy": "",
+    "task_field_accuracy": "",
+    "unit_field_accuracy": "",
+    "exp_score": "",
+    "error": "RuntimeError: OPENROUTER_API_KEY missing"
+  },
+  {
+    "example_id": "BN_OPORD_EASY_3",
+    "backend": "openrouter",
+    "model": "qwen/qwen-2.5-7b-instruct",
+    "shape_errors": "",
+    "semantic_errors": "",
+    "semantic_warnings": "",
+    "mission_field_accuracy": "",
+    "task_field_accuracy": "",
+    "unit_field_accuracy": "",
+    "exp_score": "",
+    "error": "RuntimeError: OPENROUTER_API_KEY missing"
+  },
+  {
+    "example_id": "BN_OPORD_EASY_3",
+    "backend": "openrouter",
+    "model": "x-ai/grok-3-mini",
+    "shape_errors": "",
+    "semantic_errors": "",
+    "semantic_warnings": "",
+    "mission_field_accuracy": "",
+    "task_field_accuracy": "",
+    "unit_field_accuracy": "",
+    "exp_score": "",
+    "error": "RuntimeError: OPENROUTER_API_KEY missing"
+  }
+]

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OPORD → JSON · Test Console</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎯</text></svg>">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">{ }</span>
+      <div>
+        <div class="brand-title">OPORD → JSON</div>
+        <div class="brand-sub">Pipeline test console</div>
+      </div>
+    </div>
+    <div class="run-config">
+      <label class="inline-field">
+        <span>Backend</span>
+        <select id="backend"></select>
+      </label>
+      <label class="inline-field">
+        <span>Model</span>
+        <input id="model" type="text" spellcheck="false" autocomplete="off">
+      </label>
+    </div>
+    <div id="status-chips" class="chips" aria-live="polite"></div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab is-active" role="tab" data-tab="single" aria-selected="true">Single command</button>
+    <button class="tab" role="tab" data-tab="opord" aria-selected="false">Full OPORD</button>
+    <button class="tab" role="tab" data-tab="eval" aria-selected="false">Evaluation</button>
+    <button class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
+  </nav>
+
+  <main>
+    <section class="panel" id="panel-single" role="tabpanel">
+      <div class="layout">
+        <div class="card">
+          <div class="card-head"><h2>Command</h2></div>
+          <label class="field">
+            <span>Load a labelled sample from <code>single_command.csv</code></span>
+            <select id="sample-select"><option value="">Loading samples…</option></select>
+          </label>
+          <label class="field">
+            <span>Command text</span>
+            <textarea id="single-text" rows="7" spellcheck="false" placeholder="e.g. D Company will capture Kigali West BY 0245 hrs 11 Feb 25."></textarea>
+          </label>
+          <div class="actions">
+            <p id="single-note" class="note"></p>
+            <button id="single-run" class="btn-primary" type="button">Run <kbd class="shortcut"></kbd></button>
+          </div>
+          <p class="hint">Classifies the command into a bucket (<span id="bucket-list">…</span>), extracts JSON with that bucket's schema and constraints, then validates it against the schema. Needs <b>ollama</b>, <b>groq</b> or <b>openrouter</b>.</p>
+        </div>
+        <div class="card result" id="single-result">
+          <div class="empty">Run a command to see its bucket, extracted fields and validation.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-opord" role="tabpanel" hidden>
+      <div class="layout">
+        <div class="card">
+          <div class="card-head"><h2>OPORD source</h2></div>
+          <div class="segmented" id="opord-source">
+            <button type="button" data-source="example" class="is-active">Example</button>
+            <button type="button" data-source="file">Upload file</button>
+            <button type="button" data-source="text">Paste text</button>
+          </div>
+          <div class="source-pane" data-pane="example">
+            <label class="field">
+              <span>Example from <code>assets/examples</code></span>
+              <select id="example-select"></select>
+            </label>
+            <p class="hint">Examples with a gold JSON are also scored against it. Backend <b>gold</b> replays that gold file, so it works without any LLM.</p>
+          </div>
+          <div class="source-pane" data-pane="file" hidden>
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="opord-file" accept=".docx,.txt">
+              <span id="file-label">Drop a <b>.docx</b> or <b>.txt</b> OPORD here, or click to choose</span>
+            </label>
+            <p class="hint">Name the file like an example (e.g. <code>BN_OPORD_EASY_1.docx</code>) to score it against that gold JSON.</p>
+          </div>
+          <div class="source-pane" data-pane="text" hidden>
+            <label class="field">
+              <span>doc_id (optional)</span>
+              <input id="opord-docid" type="text" placeholder="ui_text" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>OPORD text</span>
+              <textarea id="opord-text" rows="12" spellcheck="false" placeholder="1. SITUATION&#10;2. MISSION&#10;3. EXECUTION&#10;…"></textarea>
+            </label>
+          </div>
+          <div class="actions">
+            <p id="opord-note" class="note"></p>
+            <button id="opord-run" class="btn-primary" type="button">Convert <kbd class="shortcut"></kbd></button>
+          </div>
+        </div>
+        <div class="card result" id="opord-result">
+          <div class="empty">Convert an OPORD to see validation, gold-match scores and the generated JSON.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-eval" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Accuracy <span class="muted" id="eval-meta"></span></h2>
+          <div class="row-controls">
+            <select id="eval-run" aria-label="Evaluation run"></select>
+            <button id="eval-refresh" class="btn-ghost" type="button">Refresh</button>
+          </div>
+        </div>
+        <div id="eval-body"><div class="empty">Loading evaluation runs…</div></div>
+      </div>
+      <div class="card stack">
+        <div class="card-head"><h2>Self-improvement loop <span class="muted" id="improve-meta"></span></h2></div>
+        <div id="improve-body"><div class="empty">No rounds recorded yet.</div></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-history" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Recent runs <span class="muted" id="history-db"></span></h2>
+          <button id="history-refresh" class="btn-ghost" type="button">Refresh</button>
+        </div>
+        <h3>Single commands</h3>
+        <div class="table-wrap"><table class="table" id="history-single"></table></div>
+        <h3>Full OPORD runs</h3>
+        <div class="table-wrap"><table class="table" id="history-opord"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detail">
+    <div class="dialog-head">
+      <h3 id="detail-title"></h3>
+      <button type="button" class="btn-ghost" id="detail-close">Close</button>
+    </div>
+    <div id="detail-body"></div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

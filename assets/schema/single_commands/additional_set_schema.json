@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["unit", "action", "from", "to", "location"],
+  "properties": {
+    "unit": {
+      "type": "string",
+      "description": "The unit or entity being commanded."
+    },
+    "action": {
+      "type": "string",
+      "description": "The stationary action (e.g., hold position, remain stationed)."
+    },
+    "from": {
+      "type": ["string", "null"],
+      "description": "Not applicable for stationary commands. Always set to null."
+    },
+    "to": {
+      "type": ["string", "null"],
+      "description": "Not applicable for stationary commands. Always set to null."
+    },
+    "location": {
+      "type": "string",
+      "description": "The location where the unit is stationed or holding."
+    },
+    "instructions": {
+      "type": ["string", "null"],
+      "description": "Specific non-movement instructions (e.g., observe and report, maintain radio silence). Set to null if none."
+    },
+    "time_window": {
+      "type": ["string", "null"],
+      "description": "Duration or specific time until which the position must be held. Set to null if not specified."
+    },
+    "conditions": {
+      "type": ["string", "null"],
+      "description": "Conditions for altering the stationary state (e.g., 'Fallback only if directly engaged'). Set to null if none."
+    }
+  },
+  "additionalProperties": false
+}
