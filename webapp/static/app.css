@@ -275,3 +275,23 @@ dialog::backdrop { background: rgba(10, 16, 12, .55); backdrop-filter: blur(2px)
   transition: .2s; box-shadow: var(--shadow-md);
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ── unit-centric view of a full OPORD ───────────────────── */
+.h-units { display: grid; gap: 10px; }
+.h-unit {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface-2, transparent);
+}
+.h-unit-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.h-sec { margin-top: 8px; }
+.h-sec-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .72rem; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 4px;
+}
+.h-phase { margin: 0 0 6px 10px; }
+.h-phase-name { font-size: .82rem; color: var(--muted); }
+.h-phase ul { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+.h-phase li { font-size: .9rem; }

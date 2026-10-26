@@ -158,6 +158,17 @@ _FIELD_ALIASES: dict[Tuple[str, ...], dict[str, str]] = {
         "most_likely_coa": "coa_summary",
         "enemy_coa": "coa_summary",
     },
+    # Doctrine and this schema name the same paragraphs differently. Asked to emit every section,
+    # the model reaches for the doctrinal heading it knows — so the content arrives correct and
+    # filed under the wrong name, and a strict shape check throws it away as an unknown key.
+    (): {
+        "administration_and_logistics": "sustainment",
+        "admin_and_log": "sustainment",
+        "service_support": "sustainment",
+        "command_and_electronics": "command_and_signal",
+        "command_and_control": "command_and_signal",
+        "coordinating_instr": "coordinating_instructions",
+    },
 }
 
 
@@ -173,20 +184,43 @@ def _text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def _is_empty(value: Any) -> bool:
+    """True when a value carries no information. Whole schema sections are nested dicts of blank
+    strings and empty lists, so emptiness has to be judged recursively rather than by truthiness:
+    {"text": "", "refs": []} is empty, while {"text": "x"} is not."""
+    if isinstance(value, dict):
+        return all(_is_empty(v) for v in value.values())
+    if isinstance(value, list):
+        return all(_is_empty(v) for v in value)
+    if isinstance(value, bool):
+        return value is False
+    if value is None:
+        return True
+    return not str(value).strip()
+
+
 def _fold_aliases(obj: Any, changes: List[str]) -> None:
-    """Move a known alias into its canonical field, but only when that field is empty."""
+    """Move a known alias into its canonical field, never over the top of real content."""
     for path, aliases in _FIELD_ALIASES.items():
-        node = _dig(obj, path)
+        node = _dig(obj, path) if path else obj
         if not isinstance(node, dict):
             continue
+        where = ".".join(path) if path else "(root)"
         for alias, canonical in aliases.items():
-            # Both must be known to the schema template, and the canonical one must be unfilled:
-            # if it already holds text, the alias is genuinely extra and stays for a human to see.
-            if alias not in node or canonical not in node:
+            if alias not in node:
                 continue
-            if _text(node[alias]) and not _text(node[canonical]):
+            # The canonical key missing entirely means the model filed a whole section under the
+            # doctrinal heading instead. Renaming loses nothing, so it is safe to do outright.
+            if canonical not in node:
                 node[canonical] = node.pop(alias)
-                changes.append(f"{'.'.join(path)}: {alias} -> {canonical}")
+                changes.append(f"{where}: {alias} -> {canonical} (renamed)")
+                continue
+            # Both present: fold only into an empty canonical. If it already holds content the
+            # alias is genuinely extra and stays put, so a human sees the clash rather than
+            # having one of the two silently discarded.
+            if _is_empty(node[canonical]) and not _is_empty(node[alias]):
+                node[canonical] = node.pop(alias)
+                changes.append(f"{where}: {alias} -> {canonical}")
 
 
 def _lemma_candidates(verb: str):
@@ -230,6 +264,38 @@ def _name_empty_time(time_obj: Any, time_kinds: set, changes: List[str], where: 
     changes.append(f"{where}.time.kind -> none")
 
 
+def _echelon_from_unit_type(unit_type: Any, echelons: set) -> str:
+    """'InfantryCompany' -> 'company'. The model reliably gets unit_type right and then stamps
+    every unit with the order's own echelon, so a company ends up labelled 'battalion'. The type
+    already carries the answer, so this reads it rather than guessing. Generic lowercase types
+    ('armor', 'engineer') name no echelon and are left alone."""
+    name = str(unit_type or "")
+    if not name or name[:1].islower():
+        return ""
+    lowered = name.lower()
+    # Longest suffix first, so 'ArtilleryBattalion' is not matched by a shorter echelon word.
+    for ech in sorted(echelons, key=len, reverse=True):
+        if lowered.endswith(ech):
+            return ech
+    return ""
+
+
+def _fix_echelons(obj: Any, echelons: set, changes: List[str]) -> None:
+    grouping = obj.get("grouping")
+    if not isinstance(grouping, dict):
+        return
+    for idx, unit in enumerate(grouping.get("units") or []):
+        if not isinstance(unit, dict) or "echelon" not in unit:
+            continue
+        derived = _echelon_from_unit_type(unit.get("unit_type"), echelons)
+        if derived and derived != _text(unit.get("echelon")):
+            changes.append(
+                f"grouping.units[{idx}].echelon: {unit.get('echelon')!r} -> {derived!r} "
+                f"(from unit_type {unit.get('unit_type')!r})"
+            )
+            unit["echelon"] = derived
+
+
 def normalize_document(obj: Any) -> Any:
     """Put doctrinally-correct answers into the lexicon's words, in place. Returns the same object."""
     if not isinstance(obj, dict):
@@ -245,9 +311,11 @@ def normalize_document(obj: Any) -> Any:
 
     task_verbs = set(_LEXICON_OBJ.get("task_verbs", []))
     time_kinds = set(_LEXICON_OBJ.get("time_kinds", []))
+    echelons = set(_LEXICON_OBJ.get("echelons", []))
     changes: List[str] = []
 
     _fold_aliases(obj, changes)
+    _fix_echelons(obj, echelons, changes)
 
     mission = obj.get("mission")
     if isinstance(mission, dict):

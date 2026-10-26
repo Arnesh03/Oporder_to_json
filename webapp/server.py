@@ -21,7 +21,9 @@ import socket
 import sqlite3
 import sys
 import tempfile
+import logging
 import threading
+import uuid
 import time
 import traceback
 from contextlib import contextmanager
@@ -40,7 +42,13 @@ from dotenv import load_dotenv  # noqa: E402
 from app.config import ROOT_DIR  # noqa: E402  (also loads .env)
 from app.llm_client import DEFAULT_MODELS, _get_available_buckets, _normalize_bucket, active_model_name  # noqa: E402
 from app.new_validators import validate_report  # noqa: E402
-from app.pipeline import DB_PATH, run_pipeline_for_file, run_pipeline_for_text  # noqa: E402
+from app.pipeline import (  # noqa: E402
+    DB_PATH,
+    run_multicall_pipeline_for_file,
+    run_pipeline_for_file,
+    run_pipeline_for_text,
+)
+from app.hierarchy import to_unit_hierarchy  # noqa: E402
 from app import learned_hints  # noqa: E402
 from app.single_command_pipeline import run_single_command_detailed  # noqa: E402
 from scripts.battalion_opord_eval import (  # noqa: E402
@@ -199,8 +207,13 @@ def api_single(body: dict) -> dict:
     return result
 
 
-def api_opord(body: dict) -> dict:
+def _run_opord(body: dict) -> dict:
     source = body.get("source")
+    # "staged" extracts the order in four passes and merges onto the full schema template, which
+    # measured far better on unit/ORBAT structure for ~50% more time; "single" is one request for
+    # the whole document. Both share the same validators, normaliser and scoring downstream.
+    staged = (body.get("mode") or "single").strip().lower() == "staged"
+    convert_file = run_multicall_pipeline_for_file if staged else run_pipeline_for_file
     with _RUN_LOCK, _llm_settings(body.get("backend"), body.get("model")), tempfile.TemporaryDirectory() as tmp:
         t0 = time.time()
         if source == "example":
@@ -208,7 +221,7 @@ def api_opord(body: dict) -> dict:
             path = EXAMPLES_DIR / ex_id / f"{ex_id}.docx"
             if not ex_id or not path.exists():
                 raise ApiError(400, f"Unknown example {ex_id!r}")
-            doc_id, obj = ex_id, run_pipeline_for_file(str(path))
+            doc_id, obj = ex_id, convert_file(str(path))
         elif source == "file":
             name = Path(body.get("filename") or "").name
             if Path(name).suffix.lower() not in (".docx", ".txt"):
@@ -219,12 +232,15 @@ def api_opord(body: dict) -> dict:
                 raise ApiError(400, "File content is not valid base64.")
             path = Path(tmp) / name
             path.write_bytes(data)
-            doc_id, obj = path.stem, run_pipeline_for_file(str(path))
+            doc_id, obj = path.stem, convert_file(str(path))
         elif source == "text":
             text = (body.get("text") or "").strip()
             if not text:
                 raise ApiError(400, "Paste OPORD text first.")
             doc_id = (body.get("doc_id") or "").strip() or "ui_text"
+            if staged:
+                raise ApiError(400, "Staged extraction needs a file or example, not pasted text. "
+                                    "Switch the strategy to single call, or upload the order.")
             obj = run_pipeline_for_text(text, doc_id=doc_id)
         else:
             raise ApiError(400, "source must be 'example', 'file' or 'text'.")
@@ -235,13 +251,72 @@ def api_opord(body: dict) -> dict:
     return {
         "doc_id": doc_id,
         "model": model,
+        "mode": "staged" if staged else "single",
         "json": obj,
         "is_valid": ok,
         "errors": errors,
         "warnings": warnings,
         "gold_metrics": _gold_metrics(doc_id, obj),
+        # The flat record is what gets validated and scored; this is the same facts regrouped
+        # per unit so the result can actually be read.
+        "hierarchy": to_unit_hierarchy(obj),
         "elapsed_s": elapsed,
     }
+
+
+# A full OPORD on the local model runs for several minutes. Holding an HTTP request open that
+# long does not survive: browsers and proxies cut idle connections well before it finishes, so the
+# server would complete the work, write the run to the database, and answer into a socket nobody
+# was listening on any more. The conversion therefore runs on its own thread and the client polls.
+_JOBS: dict[str, dict] = {}
+_JOBS_LOCK = threading.Lock()
+_JOB_KEEP = 20
+
+
+def _job_set(job_id: str, **fields) -> None:
+    with _JOBS_LOCK:
+        _JOBS.setdefault(job_id, {}).update(fields)
+
+
+def api_opord(body: dict) -> dict:
+    """Start a conversion and return its id straight away."""
+    job_id = uuid.uuid4().hex[:12]
+    _job_set(job_id, state="running", started=time.time(), result=None, error=None)
+
+    def work() -> None:
+        try:
+            _job_set(job_id, state="done", result=_run_opord(body))
+        except ApiError as e:
+            _job_set(job_id, state="error", error=str(e), status=e.status)
+        except Exception as e:  # a crash must end the job, not leave it polling for ever
+            logging.getLogger("console").exception("OPORD job failed")
+            _job_set(job_id, state="error", error=f"{type(e).__name__}: {e}", status=500)
+
+    with _JOBS_LOCK:
+        for stale in sorted(_JOBS, key=lambda k: _JOBS[k].get("started", 0))[:-_JOB_KEEP]:
+            _JOBS.pop(stale, None)
+
+    threading.Thread(target=work, name=f"opord-{job_id}", daemon=True).start()
+    return {"job_id": job_id, "state": "running"}
+
+
+def api_job(query: dict) -> dict:
+    """Poll a conversion. Returns the finished payload once, then the job is forgotten."""
+    job_id = (query.get("id") or [""])[0]
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+        if job is None:
+            raise ApiError(404, "That conversion is no longer being tracked — it may have been "
+                                "started before the server restarted. Run it again.")
+        state = job.get("state")
+        payload = {"state": state, "elapsed_s": round(time.time() - job.get("started", time.time()), 1)}
+        if state == "done":
+            payload["result"] = job["result"]
+            _JOBS.pop(job_id, None)
+        elif state == "error":
+            payload["error"] = job.get("error")
+            _JOBS.pop(job_id, None)
+    return payload
 
 
 def api_history(query: dict) -> dict:
@@ -274,6 +349,12 @@ def api_history(query: dict) -> dict:
         for k in ("validation_errors", "validation_warnings", "json_output", "extracted_json"):
             if k in row:
                 row[k] = _decode(row[k])
+
+    # The unit view is derived, not stored, so a run opened from history has to have it rebuilt
+    # here — otherwise past runs show raw JSON while a fresh conversion shows the readable view.
+    for row in out["opord_runs"]:
+        doc = row.get("json_output")
+        row["hierarchy"] = to_unit_hierarchy(doc) if isinstance(doc, dict) else None
     return out
 
 
@@ -353,7 +434,7 @@ def api_improve(_query: dict) -> dict:
 
 
 GET_ROUTES = {"/api/status": api_status, "/api/samples": api_samples, "/api/history": api_history,
-              "/api/evals": api_evals, "/api/eval": api_eval, "/api/improve": api_improve}
+              "/api/evals": api_evals, "/api/eval": api_eval, "/api/improve": api_improve, "/api/job": api_job}
 POST_ROUTES = {"/api/single": api_single, "/api/opord": api_opord}
 
 

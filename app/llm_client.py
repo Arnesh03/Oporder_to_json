@@ -115,11 +115,37 @@ def _build_prompt(opord_text: str, context_chunks: List[str], schema_text: str) 
     ctx = [c[:2000] for c in ctx]  # hard cap per chunk
     ctx_block = "\n\n---\n\n".join(ctx)
 
+    # The rules below are the failure modes measured against gold, not general advice: the model
+    # reliably stamped every unit with the order's own echelon, left parent_id blank, omitted the
+    # issuing battalion from its own grouping, and emitted relation records with every field empty.
     system = (
         "You are an OPORD-to-JSON converter.\n"
         "Return ONLY valid JSON (no markdown, no commentary).\n"
         "Do not invent extra keys. Do not omit required keys.\n"
         "Use lexicon values where applicable.\n"
+        "\n"
+        "Units and grouping:\n"
+        "- List the issuing unit itself (the unit named in mission.unit) in grouping.units, "
+        "alongside its subordinates.\n"
+        "- echelon is the level of THAT unit, not the level of the order: a company is "
+        "'company' even in a battalion order.\n"
+        "- Set parent_id on each subordinate to the unit_id it belongs to.\n"
+        "- Only include units the order actually names. Do not add a unit to round out a structure.\n"
+        "- Record command relationships in grouping.relations (organic, attached, opcon, "
+        "in_support_of). Omit a relation entirely rather than emitting one with empty fields.\n"
+        "- Every unit_id, loc_id, cm_id or phase_id you reference must be defined elsewhere in "
+        "the same record. Leave a reference out rather than pointing at something undefined.\n"
+        "\n"
+        "Section names:\n"
+        "- Use the schema's exact key names, never the doctrinal heading: logistics goes in "
+        "'sustainment' (not administration_and_logistics), communications in 'command_and_signal' "
+        "(not command_and_electronics).\n"
+        "- Inside a section, use only the field names the schema shows for it.\n"
+        "- If the order genuinely says nothing about a section, leave it out rather than "
+        "inventing fields for it. A missing section is a smaller problem than a wrong one.\n"
+        "- task_verb must be an action from the lexicon. Conditions like 'be prepared' or "
+        "'on order' are not verbs: put the real action in task_verb and set conditions.be_prepared "
+        "or conditions.on_order instead.\n"
     )
 
     user = (

@@ -82,6 +82,68 @@ function goldMetrics(m) {
     <div class="metrics">${cell("Mission", m.mission)}${cell("Tasks", m.task)}${cell("Units", m.unit)}</div>`;
 }
 
+// The stored record keeps units, relations and tasks in separate id-linked lists. This shows the
+// same facts joined per unit and split by phase — the way a planner reads an order.
+function hierarchy(h) {
+  if (!h || !Array.isArray(h.units) || !h.units.length) return "";
+  const labels = h.phase_labels || {};
+  const phaseName = (pid) => labels[pid] || pid;
+
+  const phaseRows = (buckets, kind) => Object.entries(buckets || {})
+    .filter(([, items]) => items && items.length)
+    .map(([pid, items]) => {
+      const lis = items.map((it) => {
+        if (kind === "grouping") {
+          if (it.kind === "standing") {
+            const bits = [
+              it.parent_id ? `under ${it.parent_name || it.parent_id}` : "",
+              it.command_relationship, it.support_relationship ? `support: ${it.support_relationship}` : "",
+              it.is_attachment ? "attached" : "",
+              (it.specialisations || []).join("/"),
+            ].filter(Boolean);
+            return `<li>${esc(bits.join(" · "))}</li>`;
+          }
+          const arrow = it.role === "from" ? "→" : "←";
+          return `<li>${esc(it.relation_type || "?")} ${arrow} ${esc(it.counterpart_name || it.counterpart || "?")}</li>`;
+        }
+        const objs = (it.objectives || []).map((o) => o.name || o.loc_id).filter(Boolean).join(", ");
+        const when = (it.time && (it.time.raw || it.time.kind)) || "";
+        const tags = [it.on_order && "on order", it.be_prepared && "be prepared"].filter(Boolean);
+        const bits = [objs, when].filter(Boolean).join(" · ");
+        return `<li><strong>${esc(it.task_verb || "?")}</strong>${bits ? ` <span class="muted">${esc(bits)}</span>` : ""}`
+          + `${tags.length ? ` ${tags.map((t) => badge(t, "warn")).join("")}` : ""}</li>`;
+      }).join("");
+      return `<div class="h-phase"><div class="h-phase-name">${esc(phaseName(pid))}</div><ul>${lis}</ul></div>`;
+    }).join("");
+
+  const units = h.units.map((u) => {
+    const flags = [
+      u.is_main_effort ? badge("main effort", "ok") : "",
+      u.is_attachment ? badge("attached", "warn") : "",
+      u.echelon ? badge(u.echelon, "info") : "",
+    ].join("");
+    const g = phaseRows(u.grouping, "grouping");
+    const t = phaseRows(u.tasks, "tasks");
+    if (!g && !t) return `<div class="h-unit"><div class="h-unit-head"><strong>${esc(u.name)}</strong>`
+      + `<span class="mono muted">${esc(u.unit_id)}</span>${flags}</div>`
+      + `<p class="muted small">No grouping or tasks recorded.</p></div>`;
+    return `<div class="h-unit">
+      <div class="h-unit-head"><strong>${esc(u.name)}</strong><span class="mono muted">${esc(u.unit_id)}</span>${flags}
+        ${u.parent_id ? `<span class="muted small">under ${esc(u.parent_id)}</span>` : ""}</div>
+      ${g ? `<div class="h-sec"><div class="h-sec-name">grouping</div>${g}</div>` : ""}
+      ${t ? `<div class="h-sec"><div class="h-sec-name">tasks</div>${t}</div>` : ""}
+    </div>`;
+  }).join("");
+
+  const un = h.unassigned || {};
+  const orphan = (un.tasks || []).length + (un.relations || []).length;
+  // The cards are for reading; this is the same structure as data, for anyone who wants to copy
+  // it into a planning tool rather than look at it.
+  return `<div class="section-title"><span>By unit</span>${orphan ? badge(plural(orphan, "unresolved reference"), "bad") : ""}</div>
+    <div class="h-units">${units}</div>
+    ${jsonBlock("By unit — JSON", h)}`;
+}
+
 export function renderOpord(r) {
   const j = r.json && typeof r.json === "object" ? r.json : {};
   const n = (v) => (Array.isArray(v) ? v.length : 0);
@@ -92,12 +154,13 @@ export function renderOpord(r) {
   ].join("");
   const counts = [["task", n(j.tasks)], ["unit", n(j.grouping?.units)], ["phase", n(j.phases)], ["location", n(j.locations)]]
     .map(([k, c]) => badge(plural(c, k), "info")).join("");
-  return `<div class="result-head">${head}<div class="meta">${esc(r.doc_id)} · ${esc(r.model)} · ${r.elapsed_s}s</div></div>
+  return `<div class="result-head">${head}<div class="meta">${esc(r.doc_id)} · ${esc(r.model)} · ${r.mode === "staged" ? "staged, 4 calls" : "single call"} · ${r.elapsed_s}s</div></div>
     <div class="section-title"><span>Contents</span></div><div class="counts">${counts}</div>
     ${goldMetrics(r.gold_metrics)}
     ${issues("Errors", r.errors)}
     ${issues("Warnings", r.warnings, "warn")}
-    ${jsonBlock("Generated JSON", r.json)}`;
+    ${hierarchy(r.hierarchy)}
+    ${jsonBlock("Full record — JSON", r.json)}`;
 }
 
 const TIPS = [

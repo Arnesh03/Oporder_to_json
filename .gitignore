@@ -23,3 +23,9 @@ results/
 
 # runtime logs (regenerated on every run)
 logs/
+
+# a teammate's separate codebase; the parts in use are vendored into app/multicall/
+New/
+
+# downloaded datasets and generated corpora, not source
+data/

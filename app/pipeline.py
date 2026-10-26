@@ -405,3 +405,56 @@ def _write_pred_files(doc_id: str, rid: int, model_name: str, obj: dict, ok: boo
         json.dump(report, f, ensure_ascii=False, indent=2)
 
     logger.info("Prediction files saved: %s, %s", pred_path.name, rep_path.name)
+
+def run_multicall_pipeline_for_file(filename_or_path: str) -> dict[str, Any]:
+    """Extract one OPORD in four staged passes instead of a single whole-document request.
+
+    Same inputs, same schema and same checks as run_pipeline_for_file — only the generation
+    strategy differs. One request has to fit the prompt and the entire answer in one context
+    window, which is what truncated long orders and made whole sections go missing; four smaller
+    requests each have room, and the merger starts from the full schema template so no top-level
+    key can be absent by accident.
+    """
+    t0 = time.time()
+    logger.info("=" * 60)
+    logger.info("MULTICALL START — input=%s", filename_or_path)
+
+    doc_id, opord_text = _load_opord_text(filename_or_path)
+    logger.info("Loaded %d chars for doc_id=%s", len(opord_text), doc_id)
+
+    from .multicall import run_multicall_for_text
+
+    llm_t0 = time.time()
+    obj = run_multicall_for_text(
+        text=opord_text,
+        doc_id=doc_id,
+        backend=os.getenv("LLM_BACKEND", "ollama").strip().lower(),
+        save_artifacts=False,
+    )
+    logger.info("All stages complete in %.2fs", time.time() - llm_t0)
+
+    if isinstance(obj, dict) and obj.get("doc_id") in (None, "", "<string>"):
+        obj["doc_id"] = doc_id
+
+    # Identical tail to the single-call path, so a staged run is scored, normalised, stored and
+    # rendered exactly like any other — the two strategies stay comparable.
+    obj = normalize_document(obj)
+    ok, errors, warnings = validate_report(obj)
+    logger.info("Validation result: ok=%s, errors=%d, warnings=%d", ok, len(errors), len(warnings))
+    if not ok:
+        for e in errors:
+            logger.warning("  Error: %s", e)
+        for w in warnings:
+            logger.warning("  Warning: %s", w)
+
+    model_name = active_model_name()
+    rid = _save_to_db(doc_id=doc_id, model_name=model_name, obj=obj,
+                      is_valid=ok, errors=errors, warnings=warnings)
+    if os.getenv("SAVE_PRED_FILES", "1").strip() == "1":
+        _write_pred_files(doc_id=doc_id, rid=rid, model_name=model_name, obj=obj,
+                          ok=ok, errors=errors, warnings=warnings)
+
+    logger.info("MULTICALL COMPLETE — doc_id=%s, valid=%s, run_id=%d, elapsed=%.2fs",
+                doc_id, ok, rid, time.time() - t0)
+    logger.info("=" * 60)
+    return obj

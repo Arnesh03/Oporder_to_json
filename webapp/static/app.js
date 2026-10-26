@@ -1,7 +1,7 @@
 import { $, $$, esc, renderSingle, renderOpord, renderError, renderLoading, historyTable, renderDetail, renderEval, renderImprove } from "./render.js";
 
 const BACKEND_LABELS = { gold: "gold (replay gold JSON)", ollama: "ollama (local)", groq: "groq", openrouter: "openrouter" };
-const state = { status: null, samples: [], expected: null, opordSource: "example", file: null, history: null };
+const state = { status: null, samples: [], expected: null, opordSource: "example", opordMode: "single", file: null, history: null };
 
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
@@ -141,7 +141,7 @@ async function runSingle() {
 }
 
 async function runOpord() {
-  const body = { source: state.opordSource, ...llm() };
+  const body = { source: state.opordSource, mode: state.opordMode, ...llm() };
   if (body.source === "example") body.example_id = $("#example-select").value;
   if (body.source === "text") {
     body.text = $("#opord-text").value.trim();
@@ -156,7 +156,16 @@ async function runOpord() {
   saveSettings();
   const out = $("#opord-result");
   await withBusy($("#opord-run"), out, "Retrieving RAG context and converting…", async () => {
-    out.innerHTML = renderOpord(await api("/api/opord", body));
+    // The conversion runs server-side on its own thread and we poll for it. A local model can
+    // take many minutes on a long order, and a single request held open that long gets cut by
+    // the browser long before the server is done — the work completed, the answer never arrived.
+    const { job_id } = await api("/api/opord", body);
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const s = await api(`/api/job?id=${encodeURIComponent(job_id)}`);
+      if (s.state === "done") { out.innerHTML = renderOpord(s.result); return; }
+      if (s.state === "error") throw new Error(s.error || "The conversion failed.");
+    }
   });
 }
 
@@ -240,6 +249,17 @@ function wire() {
     if (s) $("#single-text").value = s.command;
   });
   $("#single-text").addEventListener("input", () => { state.expected = null; $("#sample-select").value = ""; });
+
+  const MODE_HINTS = {
+    single: "One request for the whole document. Faster, and better on mission fields.",
+    staged: "Four passes — sections, situation/mission, execution, support — merged onto the full schema. Much better on units (97.5% vs 25% measured); ~50% slower. Needs a file or example, not pasted text.",
+  };
+  $$("#opord-mode button").forEach((b) => b.addEventListener("click", () => {
+    state.opordMode = b.dataset.mode;
+    $$("#opord-mode button").forEach((x) => x.classList.toggle("is-active", x === b));
+    $("#opord-mode-hint").textContent = MODE_HINTS[state.opordMode] || "";
+    saveSettings();
+  }));
 
   $$("#opord-source button").forEach((b) => b.addEventListener("click", () => {
     state.opordSource = b.dataset.source;
