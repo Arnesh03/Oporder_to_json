@@ -28,8 +28,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-import ollama
-
 from entity_pass import AnnotatedNode
 from normalize import Normalizer
 
@@ -38,6 +36,31 @@ SCHEMA_PATH = REPO_ROOT / "schema" / "oodb_schema_v2.0.json"
 EXEMPLAR_DIR = REPO_ROOT / "stores" / "exemplar_store"
 
 DEFAULT_MODEL = os.environ.get("GENERATE_MODEL", "qwen2.5:7b")
+
+
+def _ollama():
+    """
+    The ``ollama`` package, imported on first use rather than at module scope.
+
+    ``LLM_Parsing/__init__.py`` reaches this module eagerly through
+    ``oodb_pipeline/__init__.py``, so a module-level ``import ollama`` made the
+    package unimportable wherever ollama was absent - including the multi-agent
+    unit pipeline, which never calls a model through it.  That lane talks to the
+    same server over plain urllib in ``LLM_Parsing/llm_client.py``.
+
+    Only the two ``chat`` calls in this module need it, so the cost of a missing
+    package is paid here, where it is actionable, instead of at import time.
+    """
+    try:
+        import ollama
+    except ModuleNotFoundError as exc:  # pragma: no cover - depends on the host
+        raise ModuleNotFoundError(
+            "The OODB generation lane needs the 'ollama' Python package: "
+            "pip install ollama. Nothing else in LLM_Parsing does - the "
+            "multi-agent unit pipeline reaches the same Ollama server over "
+            "HTTP in LLM_Parsing/llm_client.py."
+        ) from exc
+    return ollama
 
 # Table names verbatim from oodb_schema_v2.0.json / Json_1_OODB.pdf.
 TABLE_NAMES = [
@@ -230,7 +253,7 @@ def _chat_with_timeout(model: str, messages: list[dict], format_arg, timeout: fl
     import concurrent.futures
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(ollama.chat, model=model, messages=messages, format=format_arg, options={"temperature": 0})
+        future = pool.submit(_ollama().chat, model=model, messages=messages, format=format_arg, options={"temperature": 0})
         try:
             return future.result(timeout=timeout)
         except concurrent.futures.TimeoutError:
@@ -333,7 +356,7 @@ def call_model(table_name: str, nodes: list[AnnotatedNode], model: str = DEFAULT
             print(f"[generate] table '{table_name}': schema-locked call exceeded {SCHEMA_CALL_TIMEOUT_SECONDS}s, falling back to JSON mode")
 
     if resp is None:
-        resp = ollama.chat(model=model, messages=_json_mode_messages(table_name, messages), format="json", options={"temperature": 0})
+        resp = _ollama().chat(model=model, messages=_json_mode_messages(table_name, messages), format="json", options={"temperature": 0})
 
     content = resp["message"]["content"]
     try:

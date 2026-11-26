@@ -37,11 +37,6 @@ New/*
 # import.  __pycache__/ is excluded by the rule at the top of this file.
 !New/LLM_Parsing/
 
-# An empty stub that satisfies the module-level `import ollama` in
-# LLM_Parsing/oodb_pipeline/generate.py, which LLM_Parsing/__init__.py reaches
-# eagerly.  Without it a fresh clone cannot import the package at all.
-!New/ollama.py
-
 # Doctrine codebooks and the OODB schema.  The engine resolves these relative
 # to New/, so they are data it needs at run time, not reference material.
 !New/schema/

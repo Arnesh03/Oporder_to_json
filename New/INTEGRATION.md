@@ -177,5 +177,11 @@ ungrounded Support Company rows below.
 - **`@rolldown/binding-linux-x64-gnu`** was a hard dependency pinned to a Linux
   x64 binary, so `npm install` failed on every other platform. It is now an
   optional dependency: installed on Linux x64, skipped elsewhere.
+- **The OODB lane's `ollama` import is lazy.** `LLM_Parsing/__init__.py` reaches
+  `oodb_pipeline` eagerly, so the module-level `import ollama` in `generate.py`
+  made the whole package unimportable wherever that package was absent. It was
+  masked by an empty `New/ollama.py`, which `sys.path` resolved to ahead of the
+  real package — so installing `ollama` would not have helped. The import now
+  happens at the two `chat` call sites, and the stub is gone.
 - **`LLM_Parsing/config.py` assigns `LLM_TEMPERATURE` twice** (lines 22-23). The
   second wins, so the effective temperature is 0.0; line 22 is dead.
