@@ -20,7 +20,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app.pipeline import run_multicall_pipeline_for_file, run_pipeline_for_file  # noqa: E402
+from app.pipeline import (  # noqa: E402
+    run_hybrid_pipeline_for_file,
+    run_multicall_pipeline_for_file,
+    run_pipeline_for_file,
+    run_unit_agent_pipeline_for_file,
+)
+from scripts.eval_aligned import score as aligned_score  # noqa: E402
 from scripts.battalion_opord_eval import (  # noqa: E402
     compute_mission_field_accuracy,
     compute_task_field_accuracy,
@@ -46,7 +52,22 @@ def eligible_examples() -> list[str]:
 def score(doc_id: str, pred: dict) -> dict:
     gold = json.loads((ROOT / "assets" / "examples" / doc_id / f"{doc_id}.json").read_text())
     grouping = pred.get("grouping") or {}
+    gold_grouping = gold.get("grouping") or {}
+    # The `mission`/`tasks`/`units` keys below come from battalion_opord_eval, which joins on the
+    # positional task_id and never looks at a predicted item with no gold counterpart. They are
+    # kept so older numbers stay comparable, but they cannot see over-extraction and they punish
+    # an inserted task as though every task after it were wrong. Read the `aligned_*` columns.
+    a = aligned_score(gold, pred)
     return {
+        "aligned_tasks_fields": a["tasks"]["fields"],
+        "aligned_tasks_precision": a["tasks"]["precision"],
+        "aligned_tasks_recall": a["tasks"]["recall"],
+        "aligned_units_fields": a["units"]["fields"],
+        "aligned_units_precision": a["units"]["precision"],
+        "aligned_units_recall": a["units"]["recall"],
+        "spurious": a["tasks"]["spurious"] + a["units"]["spurious"],
+        "n_relations": len(grouping.get("relations") or []),
+        "gold_relations": len(gold_grouping.get("relations") or []),
         "mission": round(100 * compute_mission_field_accuracy(gold, pred), 1),
         "tasks": round(100 * compute_task_field_accuracy(gold, pred), 1),
         "units": round(100 * compute_unit_field_accuracy(gold, pred), 1),
@@ -57,8 +78,16 @@ def score(doc_id: str, pred: dict) -> dict:
     }
 
 
+STRATEGIES = ("single", "multicall", "units", "hybrid")
+
+
 def run_one(strategy: str, doc_id: str) -> dict:
-    fn = run_pipeline_for_file if strategy == "single" else run_multicall_pipeline_for_file
+    fn = {
+        "single": run_pipeline_for_file,
+        "multicall": run_multicall_pipeline_for_file,
+        "units": run_unit_agent_pipeline_for_file,
+        "hybrid": run_hybrid_pipeline_for_file,
+    }[strategy]
     started = time.time()
     try:
         pred = fn(doc_id)
@@ -87,31 +116,44 @@ def write_report(rows: list[dict], docs: list[str]) -> None:
     lines.append(f"Documents scored: {', '.join(docs)}  ")
     lines.append(f"Excluded as few-shot exemplars (their gold is inside the prompt): "
                  f"{', '.join(sorted(FEW_SHOT_EXEMPLARS))}")
-    lines += ["", "## Per document", "",
-              "| Document | Strategy | Mission | Tasks | Units | Sections | Seconds |",
-              "|---|---|---:|---:|---:|---:|---:|"]
+    lines += ["", "Legacy `Tasks`/`Units` join on the positional task_id and ignore predicted "
+                  "items with no gold counterpart, so they cannot see over-extraction and they "
+                  "penalise an inserted task as if every later task were wrong. The `aligned` "
+                  "columns match on content and report precision; prefer them.",
+              "", "## Per document", "",
+              "| Document | Strategy | Mission | Tasks | Units | aligned tasks (f/p) "
+              "| aligned units (f/p) | Spurious | Sections | Seconds |",
+              "|---|---|---:|---:|---:|---:|---:|---|---:|---:|"]
     for doc in docs:
-        for strategy in ("single", "multicall"):
+        for strategy in STRATEGIES:
             r = next((x for x in rows if x["doc_id"] == doc and x["strategy"] == strategy), None)
             if not r:
                 continue
             if not r.get("ok"):
                 lines.append(f"| {doc} | {strategy} | — | — | — | — | failed: {r.get('error', '')[:40]} |")
             else:
-                lines.append(f"| {doc} | {strategy} | {r['mission']}% | {r['tasks']}% | {r['units']}% "
-                             f"| {r['sections_present']}/5 | {r['elapsed_s']} |")
+                lines.append(
+                    f"| {doc} | {strategy} | {r['mission']}% | {r['tasks']}% | {r['units']}% "
+                    f"| {r['aligned_tasks_fields']}% / {r['aligned_tasks_precision']}% "
+                    f"| {r['aligned_units_fields']}% / {r['aligned_units_precision']}% "
+                    f"| {', '.join(r.get('spurious') or []) or '—'} "
+                    f"| {r['sections_present']}/5 | {r['elapsed_s']} |")
 
     lines += ["", "## Mean over documents that both strategies completed", "",
-              "| Strategy | Mission | Tasks | Units | Sections | Seconds |", "|---|---:|---:|---:|---:|---:|"]
+              "| Strategy | Mission | Tasks | Units | aligned tasks (f/p) | aligned units (f/p) "
+              "| Sections | Seconds |", "|---|---:|---:|---:|---:|---:|---:|---:|"]
     both = {d for d in docs
             if all(any(x["doc_id"] == d and x["strategy"] == s and x.get("ok") for x in rows)
-                   for s in ("single", "multicall"))}
-    for strategy in ("single", "multicall"):
+                   for s in STRATEGIES)}
+    for strategy in STRATEGIES:
         sub = [r for r in rows if r["strategy"] == strategy and r["doc_id"] in both and r.get("ok")]
         if not sub:
             continue
-        lines.append(f"| {strategy} | {mean(sub, 'mission')}% | {mean(sub, 'tasks')}% | {mean(sub, 'units')}% "
-                     f"| {mean(sub, 'sections_present')}/5 | {mean(sub, 'elapsed_s')} |")
+        lines.append(
+            f"| {strategy} | {mean(sub, 'mission')}% | {mean(sub, 'tasks')}% | {mean(sub, 'units')}% "
+            f"| {mean(sub, 'aligned_tasks_fields')}% / {mean(sub, 'aligned_tasks_precision')}% "
+            f"| {mean(sub, 'aligned_units_fields')}% / {mean(sub, 'aligned_units_precision')}% "
+            f"| {mean(sub, 'sections_present')}/5 | {mean(sub, 'elapsed_s')} |")
     if len(both) < len(docs):
         lines += ["", f"Note: {len(docs) - len(both)} document(s) are excluded from the means because "
                       "one strategy failed on them; a mean over different document sets would not be a "
@@ -127,7 +169,7 @@ def main() -> None:
     print(f"excluded as few-shot: {', '.join(sorted(FEW_SHOT_EXEMPLARS))}\n", flush=True)
     rows = []
     for doc in docs:
-        for strategy in ("single", "multicall"):
+        for strategy in STRATEGIES:
             rows.append(run_one(strategy, doc))
             write_report(rows, docs)  # checkpoint, so a later crash never loses earlier cells
     write_report(rows, docs)

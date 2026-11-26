@@ -23,6 +23,33 @@ def _text(value: Any) -> str:
     return str(value or "").strip()
 
 
+# "in_support_of <- D Company" is the stored fact; "backed up by D Company" is what an order
+# actually says. The phrasing differs by direction, because a relation read from the other end
+# is a different sentence about the same arrangement.
+_RELATION_PHRASING = {
+    "in_support_of":   ("in support of {o}", "backed up by {o}"),
+    "support":         ("supports {o}", "supported by {o}"),
+    "direct_support":  ("in direct support of {o}", "receives direct support from {o}"),
+    "ds":              ("in direct support of {o}", "receives direct support from {o}"),
+    "general_support": ("in general support of {o}", "receives general support from {o}"),
+    "attached":        ("attached to {o}", "has {o} attached"),
+    "organic":         ("organic to {o}", "{o} is organic to it"),
+    "opcon":           ("under operational control of {o}", "has operational control of {o}"),
+    "tacon":           ("under tactical control of {o}", "has tactical control of {o}"),
+    "under_command":   ("under command of {o}", "commands {o}"),
+}
+
+
+def phrase_relation(relation_type: str, role: str, other_name: str) -> str:
+    """Plain-language rendering of one relation, from this unit's point of view."""
+    other = other_name or "another unit"
+    pair = _RELATION_PHRASING.get(_text(relation_type).lower())
+    if not pair:
+        arrow = "to" if role == "from" else "from"
+        return f"{_text(relation_type) or 'related'} {arrow} {other}"
+    return pair[0 if role == "from" else 1].format(o=other)
+
+
 def _phase_order(doc: Dict[str, Any]) -> List[str]:
     """Phase ids in the order the operation runs them, not the order they were written."""
     phases = [p for p in (doc.get("phases") or []) if isinstance(p, dict)]
@@ -144,8 +171,9 @@ def to_unit_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
         placed = False
         for uid, role, other in ((frm, "from", to), (to, "to", frm)):
             if uid in by_id:
-                entry = dict(rel, role=role, counterpart=other,
-                             counterpart_name=by_id.get(other, {}).get("name", other))
+                other_name = by_id.get(other, {}).get("name", other)
+                entry = dict(rel, role=role, counterpart=other, counterpart_name=other_name,
+                             phrase=phrase_relation(rel["relation_type"], role, other_name))
                 _bucket_for(r.get("phase_id"), by_id[uid]["grouping"]).append(entry)
                 placed = True
         if not placed:
@@ -261,10 +289,8 @@ def render_text(view: Dict[str, Any]) -> str:
                                 bits.append("/".join(it["specialisations"]))
                             lines.append(f"      - {', '.join(bits)}")
                         else:
-                            lines.append(
-                                f"      - {it['relation_type'] or '?'} "
-                                f"{'->' if it['role'] == 'from' else '<-'} {it['counterpart_name'] or '?'}"
-                            )
+                            lines.append("      - " + phrase_relation(
+                                it["relation_type"], it["role"], it["counterpart_name"]))
                     else:
                         objs = ", ".join(o["name"] or o["loc_id"] for o in it["objectives"] if o["name"] or o["loc_id"])
                         when = (it.get("time") or {}).get("raw") or (it.get("time") or {}).get("kind") or ""

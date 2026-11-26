@@ -73,6 +73,121 @@ uv run python scripts/run_example.py
 
 ---
 
+### A2) Span-grounded extraction with a paragraph → table mapping
+
+**Command:**
+
+```bash
+LLM_BACKEND=ollama OLLAMA_MODEL=qwen3:4b OLLAMA_THINK=0 \
+uv run python scripts/run_grounded.py OO33_unprotected
+```
+
+**What it does:**
+
+- segments the order into numbered paragraphs with their heading path (`app/doc_blocks.py`)
+- routes each group of sibling paragraphs to the tables its position can feed
+- asks the model only for the free-text attributes, over that group's paragraphs alone
+- keeps a value only if the paragraph it cites actually supports it, and computes the coded,
+  numeric and time attributes from that paragraph
+- writes the record, **and the mapping from every cell back to its paragraph**
+- scores both against gold, where the example has one
+
+Add `--all` for every example with a gold record. The console (section G) serves the mapping as
+a two-pane view — the order on the left, the ten tables on the right, either side clickable to
+mark the other. Full description, measurements and limits: `docs/grounded_mapping.md`.
+
+Two supporting commands:
+
+```bash
+uv run python scripts/build_oo33_gold.py
+```
+
+```bash
+uv run python scripts/gold_groundedness.py
+```
+
+The first rebuilds OO33's hand-checked gold and refuses to write it unless every quoted value is
+still in the paragraph it cites. The second reports how much of each gold record can be found in
+the order it was made from — which is the ceiling for any extractor that refuses ungrounded
+values, and necessary context for reading the scores.
+
+---
+
+### A3) Strategy comparison, and the pipeline hierarchy
+
+**Command:**
+
+```bash
+uv run python scripts/compare_strategies_v2.py OO33_unprotected
+```
+
+The four strategies of the v1 comparison, rebuilt against the ten tables:
+
+| strategy | v1 name | model calls | what it does |
+|---|---|---|---|
+| `whole` | single call | 10 | each table asked for separately, every pass given the whole order |
+| `grounded` | staged four-pass | one per routed (group, table) | deterministic paragraph split, narrow calls, span-verified |
+| `per_unit` | per-unit agents | 1 + N | a roster pass, then one agent per unit |
+| `hybrid` | hybrid | grounded + 1 (+ N) | grounded, then agents only for units it missed |
+
+The pipelines are declared as data in `app/pipeline_spec.py` and executed by `app/strategies.py`,
+so the hierarchy can be serialised without drifting from what runs:
+
+```bash
+uv run python scripts/pipeline_json.py
+```
+
+prints each strategy as a tree and writes `assets/pipelines/opord_pipeline_v2.json`
+(strategy → stages → steps, each step tagged model / deterministic / gate / artifact, plus the
+ten-table target schema). It resolves every function the declaration names and refuses to write
+the file if one is missing.
+
+---
+
+### A4) The neural router, and its training log
+
+**Command:**
+
+```bash
+uv run python scripts/train_router.py --epochs 1000 --patience 200
+```
+
+Routing — paragraph → which of the ten tables it can fill — is the one decision in the pipeline
+that is a hand-written table of section names (`app.grounded.route`). It is exact on the orders
+it was written against and silent on anything worded differently, which makes it the natural
+place to compare a learned model against.
+
+The network: `sentence-transformers/all-MiniLM-L6-v2`, **frozen**, embedding the paragraph and
+its heading path, plus seven structural scalars → 775-d → a trained 128-unit hidden layer →
+sigmoid over the ten tables. Nothing fine-tunes a language model; 22 million parameters cannot be
+fit on a few hundred paragraphs, so the ~100k parameters above the encoder are what is trained.
+
+Build the training set first, from the verified mappings:
+
+```bash
+uv run python scripts/build_router_dataset.py --mappings results/grounded
+```
+
+OO33's labels come from its hand-marked `*.provenance.json`; the other orders' come from the
+pipeline's own verified output, which is distillation, and each row records which it is.
+
+Evaluation is **leave-one-document-out**: a random split of paragraphs leaks, because paragraphs
+from one order resemble each other. The baseline is the hand-written router scored on the same
+held-out paragraphs.
+
+Outputs under `results/neural_router/`: `training_log.jsonl` (one object per epoch per fold —
+train loss, held-out loss, precision, recall, F1), `train.log`, `report.md`, `router.pt`.
+
+To use it in the pipeline instead of the rules:
+
+```bash
+OPORD_ROUTER=union uv run python scripts/run_grounded.py OO33_unprotected
+```
+
+`rules` (default) · `neural` (the model alone) · `union` (every table either proposes).
+
+---
+
 ### B) Run batch evaluation (models × examples)
 
 **Command:**

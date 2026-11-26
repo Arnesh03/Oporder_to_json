@@ -1,396 +1,197 @@
 {
-  "schema_version": "bn_opord_schema_v1",
-  "doc_id": "BN_OPORD_EASY_1",
-  "classification": "UNCLASSIFIED",
-  "echelon": "battalion",
-  "doctrine_source": "Synthetic example for BN OPORD to JSON (OPERATION RIVER GATE)",
-
-  "metadata": {
-    "issuing_hq": "12 Infantry Battalion",
-    "opord_number": "001",
-    "operation_name": "OPERATION RIVER GATE",
-    "issue_time_iso": "2025-04-12T04:00:00Z",
-    "time_zone": "Z",
-    "location": "RIVERFORD area",
-    "references": []
+  "schema_version": "opord_db_v2",
+  "MetaData": {
+    "UnitName": "12 Infantry Battalion",
+    "PlayerName": "",
+    "OwnEn": 1,
+    "OpOrdNumber": null,
+    "OpOrdInfo": "BN_OPORD_EASY_1",
+    "Mission": "Capture the village of RIVERFORD (OBJ RIVERFORD) to secure the crossing over RIVER LION.",
+    "NoOfPhases": 1,
+    "PrelimOps": ""
   },
-
-  "terrain": {
-    "text": "RIVERFORD is a small rural village astride a crossing over the RIVER LION. Surrounding terrain is gently rolling with one low hill (HILL SBF) suitable for support-by-fire positions. ASSEMBLY AREA ALPHA is a covered and concealed area south of the village.",
-    "diagrams": []
-  },
-
-  "situation": {
-    "higher_intent_text": "99 Infantry Brigade attacks to secure the RIVER LION valley. 12 Infantry Battalion is designated as the main effort to seize the key crossing at RIVERFORD.",
-    "higher_intent_unit": "99 Infantry Brigade",
-    "enemy": {
-      "text": "Enemy company (-) defending in and around RIVERFORD to block the river crossing.",
-      "coa_summary": "Enemy will attempt to delay the battalion attack with small arms and RPG ambushes from prepared positions in the village.",
-      "strength_estimate": "60-80 personnel with light machine guns and RPGs; no armored vehicles identified.",
-      "dispositions": "Enemy is positioned in buildings and along the main road within RIVERFORD oriented on the crossing.",
-      "capabilities": "Capable of short, intense engagements, local counterattacks, and limited mortar fire.",
-      "vulnerabilities": "Limited depth, no armor, and vulnerable to coordinated assault with support-by-fire."
-    },
-    "friendly": {
-      "text": "12 Infantry Battalion (12_Inf_Bn) is main effort of 99 Infantry Brigade with three rifle companies and one support company.",
-      "higher_scheme_of_maneuver": "99 Infantry Brigade clears the RIVER LION valley; 12_Inf_Bn secures the crossing at RIVERFORD to enable brigade advance.",
-      "adjacent_units": []
-    },
-    "civil": {
-      "text": "RIVERFORD has a small civilian population expected to remain sheltered or move away from the main road when fighting begins."
-    },
-    "assumptions": [
-      "Weather and visibility permit a day attack.",
-      "Enemy has no armored vehicles."
-    ],
-    "constraints": [
-      "Minimize damage to civilian structures in the village.",
-      "No indirect fire inside central village unless cleared by Battalion HQ."
-    ]
-  },
-
-  "mission": {
-    "unit": "12_Inf_Bn",
-    "task_verb": "attack",
-    "objectives": [
-      "Capture the village of RIVERFORD (OBJ RIVERFORD) to secure the crossing over RIVER LION."
-    ],
-    "time": {
-      "kind": "absolute",
-      "raw": "NLT 0600Z 12 Apr 25",
-      "start_iso": "",
-      "end_iso": "2025-04-12T06:00:00Z",
-      "reference": "",
-      "offset_minutes": null
-    },
-    "purpose": "Secure the crossing over RIVER LION for 99 Infantry Brigade’s advance."
-  },
-
-  "phases": [
+  "PrelimOpsInfo": [],
+  "PhaseInfo": [
     {
-      "phase_id": "PHASE_1",
-      "name": "Attack to seize OBJ RIVERFORD",
-      "sequence": 1,
-      "time": {
-        "kind": "none",
-        "raw": "",
-        "start_iso": "",
-        "end_iso": "",
-        "reference": "",
-        "offset_minutes": null
-      },
-      "purpose": "Seize OBJ RIVERFORD and secure the river crossing."
+      "UnitName": "12 Infantry Battalion",
+      "PhNumer": 1,
+      "Task": "Attack to seize OBJ RIVERFORD"
     }
   ],
-
-  "grouping": {
-    "units": [
-      {
-        "unit_id": "12_Inf_Bn",
-        "name": "12 Infantry Battalion",
-        "echelon": "battalion",
-        "unit_type": "InfantryBattalion",
-        "parent_id": "",
-        "specialisations": [],
-        "is_attachment": false,
-        "support_relationship": "",
-        "command_relationship": "",
-        "effective_from_phase": "",
-        "effective_to_phase": ""
-      },
-      {
-        "unit_id": "A_Coy",
-        "name": "A Company",
-        "echelon": "company",
-        "unit_type": "InfantryCompany",
-        "parent_id": "12_Inf_Bn",
-        "specialisations": [],
-        "is_attachment": false,
-        "support_relationship": "",
-        "command_relationship": "",
-        "effective_from_phase": "PHASE_1",
-        "effective_to_phase": ""
-      },
-      {
-        "unit_id": "B_Coy",
-        "name": "B Company",
-        "echelon": "company",
-        "unit_type": "InfantryCompany",
-        "parent_id": "12_Inf_Bn",
-        "specialisations": [],
-        "is_attachment": false,
-        "support_relationship": "",
-        "command_relationship": "",
-        "effective_from_phase": "PHASE_1",
-        "effective_to_phase": ""
-      },
-      {
-        "unit_id": "C_Coy",
-        "name": "C Company",
-        "echelon": "company",
-        "unit_type": "InfantryCompany",
-        "parent_id": "12_Inf_Bn",
-        "specialisations": [],
-        "is_attachment": false,
-        "support_relationship": "",
-        "command_relationship": "",
-        "effective_from_phase": "PHASE_1",
-        "effective_to_phase": ""
-      }
-    ],
-    "relations": []
-  },
-
-  "locations": [
+  "Tasking": [
     {
-      "loc_id": "LOC_RIVERFORD",
-      "name": "RIVERFORD",
-      "type": "village",
-      "grid": "",
-      "point": {
-        "lat": null,
-        "lon": null
-      },
-      "geometry_wkt": ""
+      "Phaseno": 1,
+      "UnitName": "A Company",
+      "Task": 2,
+      "RelatedTo": "",
+      "RelatedToPuropse": "1",
+      "RelatedFrom": "",
+      "Objective": "OBJ_RIVERFORD",
+      "TimingType": 1,
+      "DTG": "H-hour 0530Z 12 Apr 25",
+      "SuccessSignal": "OBJ RIVERFORD fully captured and enemy in the village defeated.",
+      "Formation": null,
+      "StartLoc": "AXIS RED",
+      "Remarks": "Secure the river crossing at RIVERFORD and open the brigade axis."
     },
     {
-      "loc_id": "LOC_AA_ALPHA",
-      "name": "ASSEMBLY AREA ALPHA",
-      "type": "assembly_area",
-      "grid": "",
-      "point": {
-        "lat": null,
-        "lon": null
-      },
-      "geometry_wkt": ""
+      "Phaseno": 1,
+      "UnitName": "B Company",
+      "Task": 3,
+      "RelatedTo": "A_Coy",
+      "RelatedToPuropse": "",
+      "RelatedFrom": "",
+      "Objective": "OBJ_RIVERFORD",
+      "TimingType": null,
+      "DTG": "",
+      "SuccessSignal": "Enemy in RIVERFORD suppressed sufficiently for A_Coy to secure the objective.",
+      "Formation": null,
+      "StartLoc": "AXIS BLUE",
+      "Remarks": "Suppress and neutralize enemy defenses to enable A_Coy to close with and capture OBJ RIVERFORD."
     },
     {
-      "loc_id": "LOC_HILL_SBF",
-      "name": "HILL SBF",
-      "type": "hill",
-      "grid": "",
-      "point": {
-        "lat": null,
-        "lon": null
-      },
-      "geometry_wkt": ""
-    },
-    {
-      "loc_id": "LOC_BN_CP",
-      "name": "BN CP (ASSEMBLY AREA ALPHA)",
-      "type": "command_post",
-      "grid": "",
-      "point": {
-        "lat": null,
-        "lon": null
-      },
-      "geometry_wkt": ""
+      "Phaseno": 1,
+      "UnitName": "C Company",
+      "Task": 1,
+      "RelatedTo": "",
+      "RelatedToPuropse": "",
+      "RelatedFrom": "",
+      "Objective": "LOC_AA_ALPHA",
+      "TimingType": null,
+      "DTG": "",
+      "SuccessSignal": "Threatened sector stabilized or decisive attack reinforced as required.",
+      "Formation": null,
+      "StartLoc": "",
+      "Remarks": "Provide depth and flexibility to the battalion attack by reinforcing threatened or decisive sectors."
     }
   ],
-
-  "control_measures": {
-    "boundaries": [],
-    "phase_lines": [],
-    "objectives": [
-      {
-        "cm_id": "OBJ_RIVERFORD",
-        "name": "OBJ RIVERFORD",
-        "loc_id": "LOC_RIVERFORD",
-        "priority": 1
-      }
-    ],
-    "other": []
-  },
-
-  "tasks": [
+  "Grouping": [
     {
-      "task_id": "T1",
-      "parent_id": "",
-      "phase_id": "PHASE_1",
-      "sequence": 1,
-      "unit": "A_Coy",
-      "supported_unit": "",
-      "task_verb": "attack",
-      "task_type": "main",
-      "is_main_effort": true,
-      "objective_refs": [
-        {
-          "loc_id": "LOC_RIVERFORD",
-          "cm_id": "OBJ_RIVERFORD",
-          "description": "Capture the village of RIVERFORD (OBJ RIVERFORD)."
-        }
-      ],
-      "axis": "AXIS RED",
-      "time": {
-        "kind": "absolute",
-        "raw": "H-hour 0530Z 12 Apr 25",
-        "start_iso": "2025-04-12T05:30:00Z",
-        "end_iso": "",
-        "reference": "",
-        "offset_minutes": null
-      },
-      "purpose": "Secure the river crossing at RIVERFORD and open the brigade axis.",
-      "conditions": {
-        "trigger": "On order from Battalion HQ to commence PHASE_1.",
-        "on_order": true,
-        "be_prepared": false,
-        "end_state": "OBJ RIVERFORD fully captured and enemy in the village defeated."
-      },
-      "support": {
-        "fires": [],
-        "engineers": [],
-        "other": []
-      },
-      "control_measures": [],
-      "reports": [],
-      "constraints": [
-        "Minimize collateral damage within the village.",
-        "No indirect fire inside central village without BN HQ approval."
-      ],
-      "notes": "A_Coy is designated as the battalion main effort for PHASE_1."
+      "UnitName": "12 Infantry Battalion",
+      "Qty": 1,
+      "GroupedTo": "",
+      "Phaseno": null,
+      "Duration": 1,
+      "FromDTG": "",
+      "ToDTG": "",
+      "DTG": "",
+      "GroupedUnit": "12_Inf_Bn",
+      "Remarks": "InfantryBattalion"
     },
     {
-      "task_id": "T2",
-      "parent_id": "",
-      "phase_id": "PHASE_1",
-      "sequence": 2,
-      "unit": "B_Coy",
-      "supported_unit": "A_Coy",
-      "task_verb": "support_by_fire",
-      "task_type": "supporting",
-      "is_main_effort": false,
-      "objective_refs": [
-        {
-          "loc_id": "LOC_RIVERFORD",
-          "cm_id": "OBJ_RIVERFORD",
-          "description": "Provide support by fire onto enemy positions in RIVERFORD in support of A_Coy attack."
-        }
-      ],
-      "axis": "AXIS BLUE",
-      "time": {
-        "kind": "none",
-        "raw": "",
-        "start_iso": "",
-        "end_iso": "",
-        "reference": "",
-        "offset_minutes": null
-      },
-      "purpose": "Suppress and neutralize enemy defenses to enable A_Coy to close with and capture OBJ RIVERFORD.",
-      "conditions": {
-        "trigger": "On order from Battalion HQ or when A_Coy begins assault.",
-        "on_order": true,
-        "be_prepared": false,
-        "end_state": "Enemy in RIVERFORD suppressed sufficiently for A_Coy to secure the objective."
-      },
-      "support": {
-        "fires": [],
-        "engineers": [],
-        "other": []
-      },
-      "control_measures": [],
-      "reports": [],
-      "constraints": [
-        "Avoid firing into clearly marked civilian structures unless enemy presence is confirmed."
-      ],
-      "notes": "B_Coy occupies HILL SBF to deliver direct fire on RIVERFORD."
+      "UnitName": "A Company",
+      "Qty": 1,
+      "GroupedTo": "12 Infantry Battalion",
+      "Phaseno": 1,
+      "Duration": 2,
+      "FromDTG": "",
+      "ToDTG": "",
+      "DTG": "",
+      "GroupedUnit": "A_Coy",
+      "Remarks": "InfantryCompany"
     },
     {
-      "task_id": "T3",
-      "parent_id": "",
-      "phase_id": "PHASE_1",
-      "sequence": 3,
-      "unit": "C_Coy",
-      "supported_unit": "",
-      "task_verb": "act_as_reserve",
-      "task_type": "reserve",
-      "is_main_effort": false,
-      "objective_refs": [
-        {
-          "loc_id": "LOC_AA_ALPHA",
-          "cm_id": "",
-          "description": "Occupy ASSEMBLY AREA ALPHA as battalion reserve and be prepared to reinforce A_Coy or B_Coy."
-        }
-      ],
-      "axis": "",
-      "time": {
-        "kind": "none",
-        "raw": "",
-        "start_iso": "",
-        "end_iso": "",
-        "reference": "",
-        "offset_minutes": null
-      },
-      "purpose": "Provide depth and flexibility to the battalion attack by reinforcing threatened or decisive sectors.",
-      "conditions": {
-        "trigger": "On order from Battalion HQ to reinforce A_Coy or B_Coy.",
-        "on_order": true,
-        "be_prepared": true,
-        "end_state": "Threatened sector stabilized or decisive attack reinforced as required."
-      },
-      "support": {
-        "fires": [],
-        "engineers": [],
-        "other": []
-      },
-      "control_measures": [],
-      "reports": [],
-      "constraints": [],
-      "notes": "C_Coy remains in ASSEMBLY AREA ALPHA as battalion reserve during PHASE_1."
+      "UnitName": "B Company",
+      "Qty": 1,
+      "GroupedTo": "12 Infantry Battalion",
+      "Phaseno": 1,
+      "Duration": 2,
+      "FromDTG": "",
+      "ToDTG": "",
+      "DTG": "",
+      "GroupedUnit": "B_Coy",
+      "Remarks": "InfantryCompany"
+    },
+    {
+      "UnitName": "C Company",
+      "Qty": 1,
+      "GroupedTo": "12 Infantry Battalion",
+      "Phaseno": 1,
+      "Duration": 2,
+      "FromDTG": "",
+      "ToDTG": "",
+      "DTG": "",
+      "GroupedUnit": "C_Coy",
+      "Remarks": "InfantryCompany"
     }
   ],
-
-  "coordinating_instructions": {
-    "codewords": [],
-    "rules_of_engagement": "Minimize collateral damage; no indirect fire inside central village without BN HQ approval.",
-    "safety": "Observe weapon safety, positive identification of targets, and awareness of civilian presence in RIVERFORD.",
-    "movement_control": "A_Coy uses AXIS RED from ASSEMBLY AREA ALPHA to OBJ RIVERFORD. B_Coy moves to HILL SBF via designated covered route.",
-    "other": [
-      "PHASE_1 begins on order from Battalion HQ.",
-      "H-hour for A_Coy assault is 0530Z 12 Apr 25."
-    ]
-  },
-
-  "fires": {
-    "fire_support_coordination_measures": [],
-    "priority_of_fires": "Priority of fires to A_Coy during PHASE_1.",
-    "fires_tasks": []
-  },
-
-  "sustainment": {
-    "text": "12_Inf_Bn carries ammunition and rations for 24 hours of operations.",
-    "logistics": "Support Company coordinates resupply to companies on order.",
-    "medical": "Initial casualty collection at ASSEMBLY AREA ALPHA; evacuation to higher as coordinated.",
-    "recovery": "Vehicle recovery on order through Support Company assets.",
-    "resupply": "Ammunition and water resupply conducted on order after seizure of OBJ RIVERFORD."
-  },
-
-  "command_and_signal": {
-    "command": {
-      "commander": "CO 12_Inf_Bn",
-      "succession": [],
-      "cp_locations": [
-        {
-          "phase_id": "PHASE_1",
-          "loc_id": "LOC_BN_CP"
-        }
-      ]
-    },
-    "signal": {
-      "nets": [
-        {
-          "name": "BN CMD NET 1",
-          "purpose": "Primary battalion command and control net.",
-          "primary_freq": "BN_CMD_1",
-          "alternate_freq": "BN_CMD_2"
-        }
-      ],
-      "time_zone": "Z",
-      "pace_plan": "Primary: FM voice; Alternate: HF; Contingency: messenger."
+  "AreaDefining": [
+    {
+      "AreaType": "Objective",
+      "Phaseno": null,
+      "LocationPolygon": "",
+      "RelatedTask": "",
+      "DTG": "",
+      "Remarks": "OBJ RIVERFORD"
     }
-  },
-
-  "annotations": {
-    "source_text_spans": [],
-    "analyst_comments": "Simple synthetic example BN_OPORD_EASY_1 created as an easy-level training OPORD with clean schema alignment."
-  }
+  ],
+  "UnitData": [
+    {
+      "UnitName": "12 Infantry Battalion",
+      "Phaseno": null,
+      "LocationPolygon": "",
+      "RelatedTask": "",
+      "DTG": "",
+      "Remarks": "battalion"
+    },
+    {
+      "UnitName": "A Company",
+      "Phaseno": 1,
+      "LocationPolygon": "",
+      "RelatedTask": "",
+      "DTG": "",
+      "Remarks": "company"
+    },
+    {
+      "UnitName": "B Company",
+      "Phaseno": 1,
+      "LocationPolygon": "",
+      "RelatedTask": "",
+      "DTG": "",
+      "Remarks": "company"
+    },
+    {
+      "UnitName": "C Company",
+      "Phaseno": 1,
+      "LocationPolygon": "",
+      "RelatedTask": "",
+      "DTG": "",
+      "Remarks": "company"
+    }
+  ],
+  "SitInfo": [
+    {
+      "UnitName": "12 Infantry Battalion",
+      "Ensit": "",
+      "OwnSit": ""
+    }
+  ],
+  "OwnSitInfo": [
+    {
+      "UnitName": "12 Infantry Battalion",
+      "OwnSit": "",
+      "SubUnit": "A Company",
+      "Task": "2"
+    },
+    {
+      "UnitName": "12 Infantry Battalion",
+      "OwnSit": "",
+      "SubUnit": "B Company",
+      "Task": "3"
+    },
+    {
+      "UnitName": "12 Infantry Battalion",
+      "OwnSit": "",
+      "SubUnit": "C Company",
+      "Task": "1"
+    }
+  ],
+  "ComdElectr": [
+    {
+      "HQName": "CO 12_Inf_Bn",
+      "PhNum": "",
+      "Loc": "",
+      "Remarks": "[{'name': 'BN CMD NET 1', 'purpose': 'Primary battalion command and control net.', 'primary_freq': 'BN_CMD_1', 'alternate_freq': 'BN_CMD_2'}]"
+    }
+  ]
 }

@@ -1,0 +1,659 @@
+{
+ "doc_id": "OO33_unprotected",
+ "rows": {
+  "MetaData": {
+   "cited": [
+    "p000",
+    "p011",
+    "p014",
+    "p015"
+   ],
+   "blocks": [
+    "p000",
+    "p011",
+    "p014",
+    "p015"
+   ]
+  },
+  "PrelimOpsInfo": [
+   {
+    "row": 0,
+    "cited": [
+     "p015"
+    ],
+    "blocks": [
+     "p013",
+     "p000",
+     "p015"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p015"
+    ],
+    "blocks": [
+     "p013",
+     "p000",
+     "p015"
+    ]
+   }
+  ],
+  "PhaseInfo": [
+   {
+    "row": 0,
+    "cited": [
+     "p016"
+    ],
+    "blocks": [
+     "p013",
+     "p000",
+     "p016"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p017"
+    ],
+    "blocks": [
+     "p013",
+     "p000",
+     "p017"
+    ]
+   }
+  ],
+  "Tasking": [
+   {
+    "row": 0,
+    "cited": [
+     "p024"
+    ],
+    "blocks": [
+     "p019",
+     "p000",
+     "p024"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p025"
+    ],
+    "blocks": [
+     "p019",
+     "p000",
+     "p025"
+    ]
+   },
+   {
+    "row": 2,
+    "cited": [
+     "p031",
+     "p032"
+    ],
+    "blocks": [
+     "p026",
+     "p000",
+     "p031",
+     "p032"
+    ]
+   },
+   {
+    "row": 3,
+    "cited": [
+     "p031",
+     "p033"
+    ],
+    "blocks": [
+     "p026",
+     "p000",
+     "p031",
+     "p033"
+    ]
+   },
+   {
+    "row": 4,
+    "cited": [
+     "p034"
+    ],
+    "blocks": [
+     "p026",
+     "p000",
+     "p034"
+    ]
+   },
+   {
+    "row": 5,
+    "cited": [
+     "p018"
+    ],
+    "blocks": [
+     "p013",
+     "p000",
+     "p018"
+    ]
+   },
+   {
+    "row": 6,
+    "cited": [
+     "p038"
+    ],
+    "blocks": [
+     "p035",
+     "p000",
+     "p038"
+    ]
+   },
+   {
+    "row": 7,
+    "cited": [
+     "p039"
+    ],
+    "blocks": [
+     "p035",
+     "p000",
+     "p039"
+    ]
+   },
+   {
+    "row": 8,
+    "cited": [
+     "p045"
+    ],
+    "blocks": [
+     "p040",
+     "p000",
+     "p045"
+    ]
+   },
+   {
+    "row": 9,
+    "cited": [
+     "p046"
+    ],
+    "blocks": [
+     "p040",
+     "p000",
+     "p046"
+    ]
+   },
+   {
+    "row": 10,
+    "cited": [
+     "p053"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p053"
+    ]
+   },
+   {
+    "row": 11,
+    "cited": [
+     "p054"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p054"
+    ]
+   },
+   {
+    "row": 12,
+    "cited": [
+     "p055"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p055"
+    ]
+   },
+   {
+    "row": 13,
+    "cited": [
+     "p056"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p056"
+    ]
+   }
+  ],
+  "Grouping": [
+   {
+    "row": 0,
+    "cited": [
+     "p021"
+    ],
+    "blocks": [
+     "p019",
+     "p000",
+     "p021"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p022"
+    ],
+    "blocks": [
+     "p019",
+     "p000",
+     "p022"
+    ]
+   },
+   {
+    "row": 2,
+    "cited": [
+     "p028"
+    ],
+    "blocks": [
+     "p026",
+     "p000",
+     "p028"
+    ]
+   },
+   {
+    "row": 3,
+    "cited": [
+     "p029"
+    ],
+    "blocks": [
+     "p026",
+     "p000",
+     "p029"
+    ]
+   },
+   {
+    "row": 4,
+    "cited": [
+     "p036"
+    ],
+    "blocks": [
+     "p035",
+     "p000",
+     "p036"
+    ]
+   },
+   {
+    "row": 5,
+    "cited": [
+     "p042"
+    ],
+    "blocks": [
+     "p040",
+     "p000",
+     "p042"
+    ]
+   },
+   {
+    "row": 6,
+    "cited": [
+     "p043"
+    ],
+    "blocks": [
+     "p040",
+     "p000",
+     "p043"
+    ]
+   },
+   {
+    "row": 7,
+    "cited": [
+     "p049"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p049"
+    ]
+   },
+   {
+    "row": 8,
+    "cited": [
+     "p050"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p050"
+    ]
+   },
+   {
+    "row": 9,
+    "cited": [
+     "p051"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p051"
+    ]
+   },
+   {
+    "row": 10,
+    "cited": [
+     "p059"
+    ],
+    "blocks": [
+     "p057",
+     "p000",
+     "p059"
+    ]
+   },
+   {
+    "row": 11,
+    "cited": [
+     "p060"
+    ],
+    "blocks": [
+     "p057",
+     "p000",
+     "p060"
+    ]
+   }
+  ],
+  "AreaDefining": [
+   {
+    "row": 0,
+    "cited": [
+     "p011"
+    ],
+    "blocks": [
+     "p000",
+     "p011"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p024"
+    ],
+    "blocks": [
+     "p019",
+     "p000",
+     "p024"
+    ]
+   },
+   {
+    "row": 2,
+    "cited": [
+     "p032"
+    ],
+    "blocks": [
+     "p026",
+     "p000",
+     "p032"
+    ]
+   },
+   {
+    "row": 3,
+    "cited": [
+     "p046"
+    ],
+    "blocks": [
+     "p040",
+     "p000",
+     "p046"
+    ]
+   },
+   {
+    "row": 4,
+    "cited": [
+     "p054"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p054"
+    ]
+   },
+   {
+    "row": 5,
+    "cited": [
+     "p055"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p055"
+    ]
+   },
+   {
+    "row": 6,
+    "cited": [
+     "p053"
+    ],
+    "blocks": [
+     "p047",
+     "p000",
+     "p053"
+    ]
+   }
+  ],
+  "UnitData": [
+   {
+    "row": 0,
+    "cited": [
+     "p011"
+    ],
+    "blocks": [
+     "p000",
+     "p011"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p019",
+     "p024"
+    ],
+    "blocks": [
+     "p000",
+     "p019",
+     "p024"
+    ]
+   },
+   {
+    "row": 2,
+    "cited": [
+     "p026",
+     "p032"
+    ],
+    "blocks": [
+     "p000",
+     "p026",
+     "p032"
+    ]
+   },
+   {
+    "row": 3,
+    "cited": [
+     "p035",
+     "p018"
+    ],
+    "blocks": [
+     "p000",
+     "p035",
+     "p013",
+     "p018"
+    ]
+   },
+   {
+    "row": 4,
+    "cited": [
+     "p040",
+     "p046"
+    ],
+    "blocks": [
+     "p000",
+     "p040",
+     "p046"
+    ]
+   },
+   {
+    "row": 5,
+    "cited": [
+     "p047",
+     "p053"
+    ],
+    "blocks": [
+     "p000",
+     "p047",
+     "p053"
+    ]
+   },
+   {
+    "row": 6,
+    "cited": [
+     "p057"
+    ],
+    "blocks": [
+     "p000",
+     "p057"
+    ]
+   },
+   {
+    "row": 7,
+    "cited": [
+     "p059"
+    ],
+    "blocks": [
+     "p057",
+     "p000",
+     "p059"
+    ]
+   },
+   {
+    "row": 8,
+    "cited": [
+     "p060"
+    ],
+    "blocks": [
+     "p057",
+     "p000",
+     "p060"
+    ]
+   },
+   {
+    "row": 9,
+    "cited": [
+     "p061"
+    ],
+    "blocks": [
+     "p000",
+     "p061"
+    ]
+   }
+  ],
+  "SitInfo": [
+   {
+    "row": 0,
+    "cited": [
+     "p006",
+     "p008"
+    ],
+    "blocks": [
+     "p005",
+     "p000",
+     "p006",
+     "p007",
+     "p008"
+    ]
+   }
+  ],
+  "OwnSitInfo": [
+   {
+    "row": 0,
+    "cited": [
+     "p008"
+    ],
+    "blocks": [
+     "p007",
+     "p000",
+     "p008"
+    ]
+   },
+   {
+    "row": 1,
+    "cited": [
+     "p008"
+    ],
+    "blocks": [
+     "p007",
+     "p000",
+     "p008"
+    ]
+   },
+   {
+    "row": 2,
+    "cited": [
+     "p009"
+    ],
+    "blocks": [
+     "p007",
+     "p000",
+     "p009"
+    ]
+   },
+   {
+    "row": 3,
+    "cited": [
+     "p009"
+    ],
+    "blocks": [
+     "p007",
+     "p000",
+     "p009"
+    ]
+   },
+   {
+    "row": 4,
+    "cited": [
+     "p009"
+    ],
+    "blocks": [
+     "p007",
+     "p000",
+     "p009"
+    ]
+   },
+   {
+    "row": 5,
+    "cited": [
+     "p009"
+    ],
+    "blocks": [
+     "p007",
+     "p000",
+     "p009"
+    ]
+   }
+  ],
+  "ComdElectr": []
+ },
+ "unmapped": {
+  "p002": "Terrain is given by reference to a sketch; the ten tables have no terrain attribute.",
+  "p003": "Deferred by the order itself.",
+  "p014": "Counted into MetaData.NoOfPhases; carries nothing else.",
+  "p062": "Artillery grouping and tasks are deferred by the order.",
+  "p064": "Section preamble.",
+  "p065": "Placeholder: names what the section will contain, states no value.",
+  "p066": "Placeholder: names what the section will contain, states no value.",
+  "p067": "Placeholder: names what the section will contain, states no value.",
+  "p068": "Placeholder.",
+  "p070": "Section preamble.",
+  "p071": "Placeholder: no logistics attribute exists in the ten tables.",
+  "p072": "Placeholder: no logistics attribute exists in the ten tables.",
+  "p073": "Placeholder: no logistics attribute exists in the ten tables.",
+  "p074": "Commentary on how orders are written, not an order.",
+  "p075": "Stray heading.",
+  "p077": "Placeholder: names what the section will contain; no HQ, phase or location is given.",
+  "p078": "Placeholder: no frequency attribute exists in the ten tables.",
+  "p079": "Placeholder: no HQ location is actually given, so ComdElectr stays empty."
+ }
+}

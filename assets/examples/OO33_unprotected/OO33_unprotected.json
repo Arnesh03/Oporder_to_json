@@ -1,0 +1,587 @@
+{
+ "schema_version": "opord_db_v2",
+ "MetaData": {
+  "UnitName": "12 Infantry Battalion",
+  "PlayerName": "",
+  "OwnEn": 1,
+  "OpOrdNumber": null,
+  "OpOrdInfo": "12 Infantry Battalion Orders",
+  "Mission": "12 Infantry Battalion and attached troops will capture Kigali, to include Kigal North, Kigali East, and Kigali West, by 0300 hrs on 11 Feb 25.",
+  "NoOfPhases": 2,
+  "PrelimOps": "Commando Platoon will establish roadblock at Area Flat by 2330 hrs 10 Feb 25 and demolish bridge at Berm by 0030 hrs 11 Feb 25."
+ },
+ "PrelimOpsInfo": [
+  {
+   "UnitName": "12 Infantry Battalion",
+   "PrelimOps": "establish roadblock at Area Flat",
+   "Task": "establish",
+   "TaskedUnit": "Commando Platoon",
+   "DTG": "2330 hrs 10 Feb 25",
+   "Remarks": "Preliminary Operations. Commando Platoon will establish roadblock at Area Flat by 2330 hrs 10 Feb 25 and demolish bridge at Berm by 0030 hrs 11 Feb 25."
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "PrelimOps": "demolish bridge at Berm",
+   "Task": "demolish",
+   "TaskedUnit": "Commando Platoon",
+   "DTG": "0030 hrs 11 Feb 25",
+   "Remarks": "Preliminary Operations. Commando Platoon will establish roadblock at Area Flat by 2330 hrs 10 Feb 25 and demolish bridge at Berm by 0030 hrs 11 Feb 25."
+  }
+ ],
+ "PhaseInfo": [
+  {
+   "UnitName": "12 Infantry Battalion",
+   "PhNumer": 1,
+   "Task": 2
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "PhNumer": 2,
+   "Task": 2
+  }
+ ],
+ "Tasking": [
+  {
+   "Phaseno": 1,
+   "UnitName": "A Company",
+   "Task": 2,
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "Kigali North",
+   "TimingType": 1,
+   "DTG": "0100 hrs 11 Feb 2025",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 1. Capture Kigali North by 0100 hrs 11 Feb 2025."
+  },
+  {
+   "Phaseno": 2,
+   "UnitName": "A Company",
+   "Task": 3,
+   "RelatedTo": "D Company",
+   "RelatedToPuropse": "1",
+   "RelatedFrom": "",
+   "Objective": "Kigali West",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 2. Provide firebase to D Company attack on Kigali West."
+  },
+  {
+   "Phaseno": 1,
+   "UnitName": "B Company",
+   "Task": 2,
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "Kigali East",
+   "TimingType": 1,
+   "DTG": "0130 hrs on 11 Feb 2025",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Capture Kigali East by 0130 hrs on 11 Feb 2025."
+  },
+  {
+   "Phaseno": 1,
+   "UnitName": "B Company",
+   "Task": 2,
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "Kigali West",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Be prepared to capture Kigali West if assessed to be not strongly held."
+  },
+  {
+   "Phaseno": 2,
+   "UnitName": "B Company",
+   "Task": "induct",
+   "RelatedTo": "D Company",
+   "RelatedToPuropse": "1",
+   "RelatedFrom": "",
+   "Objective": "Kigali West",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 2. Induct D Company for attack on Kigali West."
+  },
+  {
+   "Phaseno": null,
+   "UnitName": "C Company",
+   "Task": 1,
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "C Company will act as reserve to all phases of operations."
+  },
+  {
+   "Phaseno": 1,
+   "UnitName": "C Company",
+   "Task": 1,
+   "RelatedTo": "B Company",
+   "RelatedToPuropse": "1",
+   "RelatedFrom": "",
+   "Objective": "Kigali East",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 1. Act as reserve to B Company attack on Kigali East."
+  },
+  {
+   "Phaseno": 2,
+   "UnitName": "C Company",
+   "Task": 1,
+   "RelatedTo": "D Company",
+   "RelatedToPuropse": "1",
+   "RelatedFrom": "",
+   "Objective": "Kigali West",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 2. Act as reserve to D Company for attack on Kigali West."
+  },
+  {
+   "Phaseno": 1,
+   "UnitName": "D Company",
+   "Task": 1,
+   "RelatedTo": "A Company",
+   "RelatedToPuropse": "1",
+   "RelatedFrom": "",
+   "Objective": "Kigali North",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 1. Act as reserve to A Company attack on Kigali North."
+  },
+  {
+   "Phaseno": 2,
+   "UnitName": "D Company",
+   "Task": 2,
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "Kigali West",
+   "TimingType": 1,
+   "DTG": "0245 hrs on 11 Feb 25",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Phase 2. Capture Kigali West by 0245 hrs on 11 Feb 25."
+  },
+  {
+   "Phaseno": null,
+   "UnitName": "Commando Platoon",
+   "Task": "infiltrate",
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "selected rendezvous (RV)",
+   "TimingType": 2,
+   "DTG": "last light 10 Feb 2025",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Infiltrate NOT BEFORE last light 10 Feb 2025 hrs to selected rendezvous (RV)."
+  },
+  {
+   "Phaseno": null,
+   "UnitName": "Commando Platoon",
+   "Task": "establish",
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "roadblock at Flats",
+   "TimingType": 1,
+   "DTG": "2330 hrs on 10 Feb 25",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Establish roadblock at Flats by 2330 hrs on 10 Feb 25."
+  },
+  {
+   "Phaseno": null,
+   "UnitName": "Commando Platoon",
+   "Task": "demolish",
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "bridge at Berm",
+   "TimingType": 1,
+   "DTG": "0030 hrs 11 Feb 25",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Prepare and demolish bridge at Berm by 0030 hrs 11 Feb 25."
+  },
+  {
+   "Phaseno": null,
+   "UnitName": "Commando Platoon",
+   "Task": "engage",
+   "RelatedTo": "",
+   "RelatedToPuropse": "",
+   "RelatedFrom": "",
+   "Objective": "oncoming enemy armour and any counterattack force",
+   "TimingType": null,
+   "DTG": "",
+   "SuccessSignal": "",
+   "Formation": null,
+   "StartLoc": "",
+   "Remarks": "Be prepared to engage oncoming enemy armour and any counterattack force."
+  }
+ ],
+ "Grouping": [
+  {
+   "UnitName": "Artillery Forward Observation Officer (FOO)",
+   "Qty": null,
+   "GroupedTo": "A Company",
+   "Phaseno": 1,
+   "Duration": 2,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Artillery Forward Observation Officer (FOO) for Phase 1 only."
+  },
+  {
+   "UnitName": "Battlefield Surveillance Radar (BFSR) detachment",
+   "Qty": null,
+   "GroupedTo": "A Company",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Battlefield Surveillance Radar (BFSR) detachment."
+  },
+  {
+   "UnitName": "Artillery FOO",
+   "Qty": null,
+   "GroupedTo": "B Company",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Artillery FOO."
+  },
+  {
+   "UnitName": "BFSR detachment",
+   "Qty": null,
+   "GroupedTo": "B Company",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "BFSR detachment."
+  },
+  {
+   "UnitName": "",
+   "Qty": null,
+   "GroupedTo": "C Company",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Grouping. Orders later."
+  },
+  {
+   "UnitName": "BFSR Detachment",
+   "Qty": null,
+   "GroupedTo": "D Company",
+   "Phaseno": 1,
+   "Duration": 2,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Phase 1. BFSR Detachment."
+  },
+  {
+   "UnitName": "Artillery FOO",
+   "Qty": null,
+   "GroupedTo": "D Company",
+   "Phaseno": 2,
+   "Duration": 2,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Phase 2. Artillery FOO (from A Company in Phase 1)."
+  },
+  {
+   "UnitName": "Artillery FOO",
+   "Qty": null,
+   "GroupedTo": "Commando Platoon",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Artillery FOO from medium regiment (to be discussed)"
+  },
+  {
+   "UnitName": "Demolition detachment",
+   "Qty": null,
+   "GroupedTo": "Commando Platoon",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Demolition detachment from Divisional Engineer Regiment."
+  },
+  {
+   "UnitName": "ATGM detachments",
+   "Qty": 2,
+   "GroupedTo": "Commando Platoon",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Two x ATGM detachments."
+  },
+  {
+   "UnitName": "ATGM detachments",
+   "Qty": 2,
+   "GroupedTo": "Commando Platoon",
+   "Phaseno": null,
+   "Duration": 1,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Antitank Platoon. Detach two x ATGM detachments to Commando Platoon for entire duration of operations."
+  },
+  {
+   "UnitName": "BFSR detachments",
+   "Qty": null,
+   "GroupedTo": "",
+   "Phaseno": null,
+   "Duration": null,
+   "FromDTG": "",
+   "ToDTG": "",
+   "DTG": "",
+   "GroupedUnit": "",
+   "Remarks": "Surveillance Platoon. Detach BFSR detachments to companies as ordered."
+  }
+ ],
+ "AreaDefining": [
+  {
+   "AreaType": "Objective",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "capture",
+   "DTG": "0300 hrs on 11 Feb 25",
+   "Remarks": "Kigali"
+  },
+  {
+   "AreaType": "Objective",
+   "Phaseno": 1,
+   "LocationPolygon": "",
+   "RelatedTask": "capture",
+   "DTG": "0100 hrs 11 Feb 2025",
+   "Remarks": "Kigali North"
+  },
+  {
+   "AreaType": "Objective",
+   "Phaseno": 1,
+   "LocationPolygon": "",
+   "RelatedTask": "capture",
+   "DTG": "0130 hrs on 11 Feb 2025",
+   "Remarks": "Kigali East"
+  },
+  {
+   "AreaType": "Objective",
+   "Phaseno": 2,
+   "LocationPolygon": "",
+   "RelatedTask": "capture",
+   "DTG": "0245 hrs on 11 Feb 25",
+   "Remarks": "Kigali West"
+  },
+  {
+   "AreaType": "Area",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "establish roadblock",
+   "DTG": "2330 hrs on 10 Feb 25",
+   "Remarks": "Flats"
+  },
+  {
+   "AreaType": "Bridge",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "demolish bridge",
+   "DTG": "0030 hrs 11 Feb 25",
+   "Remarks": "Berm"
+  },
+  {
+   "AreaType": "RV",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "infiltrate",
+   "DTG": "last light 10 Feb 2025",
+   "Remarks": "selected rendezvous (RV)"
+  }
+ ],
+ "UnitData": [
+  {
+   "UnitName": "12 Infantry Battalion",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "capture Kigali, to include Kigal North, Kigali East, and Kigali West",
+   "DTG": "0300 hrs on 11 Feb 25",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "A Company",
+   "Phaseno": 1,
+   "LocationPolygon": "",
+   "RelatedTask": "Capture Kigali North",
+   "DTG": "0100 hrs 11 Feb 2025",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "B Company",
+   "Phaseno": 1,
+   "LocationPolygon": "",
+   "RelatedTask": "Capture Kigali East",
+   "DTG": "0130 hrs on 11 Feb 2025",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "C Company",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "act as reserve to all phases of operations",
+   "DTG": "",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "D Company",
+   "Phaseno": 2,
+   "LocationPolygon": "",
+   "RelatedTask": "Capture Kigali West",
+   "DTG": "0245 hrs on 11 Feb 25",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "Commando Platoon",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "Infiltrate NOT BEFORE last light 10 Feb 2025 hrs to selected rendezvous (RV)",
+   "DTG": "last light 10 Feb 2025",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "Support Company",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "",
+   "DTG": "",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "Antitank Platoon",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "Detach two x ATGM detachments to Commando Platoon for entire duration of operations",
+   "DTG": "",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "Surveillance Platoon",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "Detach BFSR detachments to companies as ordered",
+   "DTG": "",
+   "Remarks": ""
+  },
+  {
+   "UnitName": "Artillery",
+   "Phaseno": null,
+   "LocationPolygon": "",
+   "RelatedTask": "",
+   "DTG": "",
+   "Remarks": ""
+  }
+ ],
+ "SitInfo": [
+  {
+   "UnitName": "12 Infantry Battalion",
+   "Ensit": "An infantry brigade supported by a regiment of armour and other elements is deployed on canal and strong points, with a company FZDL at Kigali. Kigali is supported by minefields, and has known emplacement of antitank guided missiles. Enemy armour is deployed towards the South, with a combat team in the forward zone.",
+   "OwnSit": "As part of 22 Corps operations, 11 Infantry Divisions (with mechanized battalion ex 223 Armoured Regiment under command) will establish foothold on enemy defenses earliest by not later than (EBNLT) 1200 hrs 11 Feb 25, so as to induct 223 Armoured Brigade to a Projection Area 20 km West of Ulm."
+  }
+ ],
+ "OwnSitInfo": [
+  {
+   "UnitName": "12 Infantry Battalion",
+   "OwnSit": "",
+   "SubUnit": "11 Infantry Divisions",
+   "Task": "establish foothold on enemy defenses earliest by not later than (EBNLT) 1200 hrs 11 Feb 25"
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "OwnSit": "",
+   "SubUnit": "223 Armoured Brigade",
+   "Task": "induct to a Projection Area 20 km West of Ulm"
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "OwnSit": "",
+   "SubUnit": "52 Infantry Brigade",
+   "Task": "establish passage south of canal, capturing Paris and Kigali, and Mahe Plains, in phases 1 and 2 of brigade operations respectively"
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "OwnSit": "",
+   "SubUnit": "41 Infantry Brigade",
+   "Task": "establish bridgehead on canal in the north"
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "OwnSit": "",
+   "SubUnit": "63 Infantry Brigade",
+   "Task": "isolate Ulm and London in Phase 2 of divisional operation"
+  },
+  {
+   "UnitName": "12 Infantry Battalion",
+   "OwnSit": "",
+   "SubUnit": "58 Infantry Division",
+   "Task": "invest and capture London and Ulm, and assist 223 Armoured Brigade operations towards the Projection Area"
+  }
+ ],
+ "ComdElectr": []
+}

@@ -1,0 +1,48 @@
+{
+  "lexicon_version": "opord_db_v2",
+  "_note": "Codes are taken verbatim from the DB-from-Op-Order specification. Where the spec gives an open list ('etc...'), the set is marked open and the validator warns rather than rejects.",
+
+  "Task": { "open": true, "codes": { "1": "In reserve", "2": "Capture", "3": "Provide Firebase" } },
+  "RelatedToPuropse": { "open": true, "codes": { "1": "Attack", "2": "In reserve" } },
+  "Duration": { "open": false, "codes": { "1": "Full", "2": "Phase" } },
+  "TimingType": { "open": true, "codes": { "1": "DTG", "2": "NB" } },
+  "Formation": { "open": true, "codes": { "1": "1 front", "2": "2 front" } },
+  "OwnEn": { "open": false, "codes": { "1": "Blue", "2": "Red" } },
+  "AreaType": { "open": true, "values": ["FB", "FUP", "Objective"] },
+
+  "field_types": {
+    "MetaData": { "UnitName": "String", "PlayerName": "String", "OwnEn": "Int",
+                  "OpOrdNumber": "Int", "OpOrdInfo": "String", "Mission": "String",
+                  "NoOfPhases": "Int", "PrelimOps": "String" },
+    "PrelimOpsInfo": { "UnitName": "String", "PrelimOps": "String", "Task": "Int",
+                       "TaskedUnit": "String", "DTG": "DTG", "Remarks": "String" },
+    "PhaseInfo": { "UnitName": "String", "PhNumer": "Int", "Task": "Int" },
+    "Tasking": { "Phaseno": "Int", "UnitName": "String", "Task": "Int", "RelatedTo": "String",
+                 "RelatedToPuropse": "String", "RelatedFrom": "String", "Objective": "String",
+                 "TimingType": "Int", "DTG": "DTG", "SuccessSignal": "String",
+                 "Formation": "Int", "StartLoc": "GRs", "Remarks": "String" },
+    "Grouping": { "UnitName": "String", "Qty": "Int", "GroupedTo": "String", "Phaseno": "Int",
+                  "Duration": "Int", "FromDTG": "DTG", "ToDTG": "DTG", "DTG": "String",
+                  "GroupedUnit": "String", "Remarks": "String" },
+    "AreaDefining": { "AreaType": "String", "Phaseno": "Int", "LocationPolygon": "Loc",
+                      "RelatedTask": "String", "DTG": "DTG", "Remarks": "String" },
+    "UnitData": { "UnitName": "String", "Phaseno": "Int", "LocationPolygon": "Loc",
+                  "RelatedTask": "String", "DTG": "DTG", "Remarks": "String" },
+    "SitInfo": { "UnitName": "String", "Ensit": "String", "OwnSit": "String" },
+    "OwnSitInfo": { "UnitName": "String", "OwnSit": "String", "SubUnit": "String", "Task": "String" },
+    "ComdElectr": { "HQName": "String", "PhNum": "String", "Loc": "String", "Remarks": "String" }
+  },
+
+  "table_cardinality": {
+    "MetaData": "object",
+    "PrelimOpsInfo": "array", "PhaseInfo": "array", "Tasking": "array", "Grouping": "array",
+    "AreaDefining": "array", "UnitData": "array", "SitInfo": "array", "OwnSitInfo": "array",
+    "ComdElectr": "array"
+  },
+
+  "spec_defects_preserved_verbatim": [
+    "PhNumer in PhaseInfo is spelled as the specification spells it (likely PhNumber).",
+    "RelatedToPuropse in Tasking is spelled as the specification spells it (likely RelatedToPurpose).",
+    "UnitData lists the same six attributes as AreaDefining; this looks like a copy-paste in the source document, and is reproduced exactly rather than guessed at."
+  ]
+}

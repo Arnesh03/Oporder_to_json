@@ -1,12 +1,16 @@
 import { $, $$, esc, renderSingle, renderOpord, renderError, renderLoading, historyTable, renderDetail, renderEval, renderImprove } from "./render.js";
 
 const BACKEND_LABELS = { gold: "gold (replay gold JSON)", ollama: "ollama (local)", groq: "groq", openrouter: "openrouter" };
-const state = { status: null, samples: [], expected: null, opordSource: "example", opordMode: "single", file: null, history: null };
+const state = { status: null, samples: [], expected: null, opordSource: "example", opordMode: "grounded", file: null, history: null };
 
 const store = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ } },
 };
+
+const SEL_PARA = (id) => '.para[data-block="' + CSS.escape(id) + '"]';
+const SEL_CELLS = (id) => 'td.is-cell[data-block="' + CSS.escape(id) + '"]';
+const SEL_FIELD = (key) => '.pfield[data-cell="' + CSS.escape(key) + '"]';
 
 async function api(path, body) {
   const init = body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
@@ -250,9 +254,18 @@ function wire() {
   });
   $("#single-text").addEventListener("input", () => { state.expected = null; $("#sample-select").value = ""; });
 
+  // Measured over the gold-scored orders on the local 4B model, with the content-aligned scorer
+  // in scripts/eval_aligned.py; see results/strategy_comparison/report.md. Staged still wins
+  // outright on the small orders, so it stays the default.
   const MODE_HINTS = {
-    single: "One request for the whole document. Faster, and better on mission fields.",
-    staged: "Four passes — sections, situation/mission, execution, support — merged onto the full schema. Much better on units (97.5% vs 25% measured); ~50% slower. Needs a file or example, not pasted text.",
+    single: "One request for the whole document. Measured: tasks 70%, units 58%. Slowest in the sweep and weakest on structure — kept for comparison.",
+    staged: "A deterministic sectioner, then three model passes — situation/mission, execution, support — merged onto the full schema. Measured: tasks 99%, units 100% on all three orders, ~366s. The recommended strategy.",
+    units: "A roster pass, then one agent per unit. Fastest at ~152s and strong on units (89%), but weaker on tasks (72%) and extracts no mission. A quick structural pass, not a replacement for staged.",
+    hybrid: "Staged first, then per-unit agents only if the roster names units staged missed. Built for large orders, where staged finds 4 of 10 units and the per-unit pass finds all 10. On a small order it returns staged untouched, so it costs ~556s to equal it — use it when the order has a big order of battle.",
+    tables: "The v2 DB-from-Op-Order schema: ten flat tables, one model call each, every pass given the whole order and one table definition. Validated against the v2 attribute types and the codes the specification lists \u2014 not against the v1 battalion schema. Measured on five gold orders: mean F1 80.7%, field accuracy 48.0%.",
+    per_unit: "A roster pass lists the units from the order's headings, then one agent reads each unit's own paragraphs and nothing else \u2014 the per-unit strategy of the v1 comparison, over the ten tables. It scales with the order of battle rather than the length of the order, and it cannot see what a single unit's paragraphs do not say: MetaData, SitInfo, PhaseInfo and OwnSitInfo stay empty. Measured on OO33: F1 44.0%, 57s.",
+    hybrid: "Runs grounded in full, takes an independent roster, and compares. If grounded produced no row for a unit the roster names, one agent is sent for that unit alone and merged in \u2014 grounded's record is authoritative and never overwritten. The gate is the cost control: on an order grounded already covers, the agents are never paid for. Measured on OO33: F1 100%, 97s, roster 9 units, supplement did not run.",
+    grounded: "Segments the order into paragraphs with their heading path, routes each to the tables its position can feed, asks the model only for the free text over that paragraph alone, then keeps a value only if the paragraph it cites actually supports it. Returns the paragraph\u2192cell mapping as well as the record. Measured on OO33: F1 100%, field accuracy 100% on all ten tables, 0 errors, ~86s.",
   };
   $$("#opord-mode button").forEach((b) => b.addEventListener("click", () => {
     state.opordMode = b.dataset.mode;
@@ -273,7 +286,46 @@ function wire() {
   zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
   zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("is-over"); setFile(e.dataTransfer.files[0]); });
 
+  // The mapping has two sides and either can be read from the other: selecting a paragraph marks
+  // the cells it produced, selecting a cell marks the paragraph it was read from, and the other
+  // pane scrolls to what it marked.
+  function clearMapSelection() {
+    $$(".para.is-sel, .para.is-link, td.is-sel, td.is-link, .pfield.is-sel").forEach((n) =>
+      n.classList.remove("is-sel", "is-link"));
+  }
+
+  function showInPane(node) {
+    if (!node) return;
+    const pane = node.closest(".pane-body");
+    if (!pane) return node.scrollIntoView({ block: "center", behavior: "smooth" });
+    const top = node.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+    pane.scrollTo({ top: pane.scrollTop + top - pane.clientHeight / 3, behavior: "smooth" });
+  }
+
+  function selectBlock(id) {
+    clearMapSelection();
+    const para = $(SEL_PARA(id));
+    if (para) { para.classList.add("is-sel"); showInPane(para); }
+    const cells = $$(SEL_CELLS(id));
+    cells.forEach((c) => c.classList.add("is-link"));
+    if (cells.length) showInPane(cells[0]);
+  }
+
+  function selectCell(td) {
+    clearMapSelection();
+    td.classList.add("is-sel");
+    const id = td.dataset.block;
+    const para = id && $(SEL_PARA(id));
+    if (para) { para.classList.add("is-link"); showInPane(para); }
+    const tag = td.dataset.cell && $(SEL_FIELD(td.dataset.cell));
+    if (tag) tag.classList.add("is-sel");
+  }
+
   document.addEventListener("click", async (e) => {
+    const cell = e.target.closest("td.is-cell");
+    if (cell) return selectCell(cell);
+    const para = e.target.closest(".para");
+    if (para) return selectBlock(para.dataset.block);
     const copy = e.target.closest("[data-copy]");
     if (copy) {
       const pre = copy.closest(".section-title").nextElementSibling;

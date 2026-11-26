@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import inspect
 import json
+import re
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 from .logger import get_logger
 
@@ -223,6 +224,213 @@ def _fold_aliases(obj: Any, changes: List[str]) -> None:
                 changes.append(f"{where}: {alias} -> {canonical}")
 
 
+# Variants that denote exactly the same doctrinal act as a lexicon term, so folding them is a
+# spelling fix and not a change of meaning. These come from the model transcribing the order's
+# own words: an order says "C Company serves as battalion reserve", the model writes
+# 'serve_as_reserve', and the lexicon's word for that act is 'act_as_reserve'. The suffix
+# stripping in _lemma_candidates cannot bridge that, because the stem itself differs.
+_VERB_SYNONYMS = {
+    "serve_as_reserve": "act_as_reserve",
+    "serves_as_reserve": "act_as_reserve",
+    "act_as_battalion_reserve": "act_as_reserve",
+    "serve_as_battalion_reserve": "act_as_reserve",
+    "in_reserve": "act_as_reserve",
+    "reserve": "act_as_reserve",
+    "neutralise": "neutralize",
+    "reconnoitre": "reconnoiter",
+    "isolate_objective": "isolate",
+}
+
+# Where the lexicon offers both a general verb and a specific one for the same act, the general
+# one is replaced by the specific one ONLY when the order text uses the specific phrase about
+# that unit. The lexicon lists 'support', 'provide_fire_support' and 'support_by_fire' as three
+# separate entries, so a model that reads "B Company provides support by fire" has three valid
+# ways to write one fact and gold accepts one. Each entry is canonical -> (generals, phrase).
+#
+# The replacement stays inside one family on purpose. Promoting 'support' to 'support_by_fire' on
+# the order's own words is a form correction; rewriting 'attack' into 'support_by_fire' would be
+# this code overruling the model's reading of the document, which normalisation must never do.
+_VERB_SPECIALISATIONS = {
+    "support_by_fire": (("support", "provide_fire_support", "fire_support"), "support by fire"),
+    "occupy_defensive_position": (("occupy",), "defensive position"),
+    "establish_blocking_position": (("establish", "block"), "blocking position"),
+}
+
+_UNIT_WORD_EXPANSIONS = {
+    "coy": "company", "comp": "company", "bn": "battalion", "pl": "platoon",
+    "pln": "platoon", "plt": "platoon", "regt": "regiment", "bde": "brigade",
+    "det": "detachment", "sqn": "squadron", "bty": "battery",
+}
+
+_TIME_TOKEN = re.compile(
+    r"\b\d{4}Z\b|\b\d{6}Z\b|\bH\s*-\s*hour\b|\bNLT\b|\bnot later than\b"
+    r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)",
+    re.IGNORECASE)
+
+
+_UNIT_HEAD_WORDS = frozenset(_UNIT_WORD_EXPANSIONS.values()) | frozenset(_UNIT_WORD_EXPANSIONS)
+
+
+def _surface_forms(unit_id: str) -> List[str]:
+    """How an order is likely to spell a unit id. 'A_Coy' -> ['a company', 'a coy', ...].
+
+    Both id conventions occur in the corpus — BN_OPORD_EASY_2 was extracted once as 'A_Coy' and
+    once as 'COY_A' — while the order itself writes "A Company" either way. So when an id is a
+    head word plus a short designator, both orders are emitted; otherwise matching depends on
+    which convention the extraction happened to use, which is not a fact about the document.
+    """
+    if not isinstance(unit_id, str) or not unit_id.strip():
+        return []
+    words = [w for w in re.split(r"[_\s]+", unit_id.strip().lower()) if w]
+    if not words:
+        return []
+    forms = {" ".join(words)}
+    # 'P2' and 'PHASE_2' are both written "PHASE 2" in the order.
+    phase = re.fullmatch(r"(?:p|ph|phase)\s*[_-]?\s*(\w+)", " ".join(words))
+    if phase:
+        forms.add(f"phase {phase.group(1)}")
+    expanded = [_UNIT_WORD_EXPANSIONS.get(w, w) for w in words]
+    forms.add(" ".join(expanded))
+    # 'COY_A' and 'A_Coy' name the same company; an order writes one of them as "A Company".
+    if len(expanded) == 2:
+        head, other = expanded
+        if head in _UNIT_HEAD_WORDS and len(other) <= 3:
+            forms.add(f"{other} {head}")
+            forms.add(f"{words[1]} {words[0]}")
+        elif expanded[1] in _UNIT_HEAD_WORDS and len(expanded[0]) <= 3:
+            forms.add(f"{expanded[1]} {expanded[0]}")
+            forms.add(f"{words[1]} {words[0]}")
+    return sorted(forms)
+
+
+def _conjoined_mentions(unit_id: str, sentence: str) -> bool:
+    """Does a conjoined plural like "A and B Companies" name this unit?
+
+    Orders routinely give two companies one instruction in one breath — BN_OPORD_EASYMED_1 says
+    "H-hour for A and B Companies' assaults is planned as 0630Z 24 May 25" — and that sentence is
+    the only place either company is given a time. Matching 'a company' or 'company a' against it
+    fails, so a gate that reads scope off unit mentions concludes the order timed neither one.
+
+    The designator run is parsed rather than pattern-matched in one expression: find a run of
+    short tokens joined by commas or "and" immediately before the head word, then check whether
+    this unit's designator is one of them. "for A and B Companies" yields ['a', 'b'], so A_Coy
+    and B_Coy match while C_Coy does not.
+    """
+    words = [w for w in re.split(r"[_\s]+", (unit_id or "").strip().lower()) if w]
+    if len(words) != 2:
+        return False
+    head = _UNIT_WORD_EXPANSIONS.get(words[1], words[1])
+    designator = words[0]
+    if head not in _UNIT_HEAD_WORDS:
+        head = _UNIT_WORD_EXPANSIONS.get(words[0], words[0])
+        designator = words[1]
+        if head not in _UNIT_HEAD_WORDS:
+            return False
+    plural = head[:-1] + "ies" if head.endswith("y") else head + "s"
+    run = r"[A-Za-z0-9]{1,3}(?:\s*(?:,|and)\s*[A-Za-z0-9]{1,3})+"
+    for m in re.finditer(rf"\b({run})\s+(?:{re.escape(plural)}|{re.escape(head)})\b",
+                         sentence, re.IGNORECASE):
+        tokens = [t.strip().lower() for t in re.split(r"\s*(?:,|and)\s*", m.group(1)) if t.strip()]
+        if designator in tokens:
+            return True
+    return False
+
+
+def _sentences_about(unit_id: str, order_text: str) -> List[str]:
+    """The order's sentences that name this unit. Empty when the text or the id is unusable.
+
+    Matching is on word boundaries, not raw substrings. Without that, the form 'company a' built
+    from the id 'COY_A' matches inside "support company after seizure of OBJ JUNCTION" — a
+    sentence about resupply that mentions no time — and the caller then concludes the order gives
+    A Company no time and discards a correct one.
+    """
+    if not order_text or not unit_id:
+        return []
+    forms = [f for f in _surface_forms(unit_id) + [unit_id.strip().lower()] if f]
+    if not forms:
+        return []
+    pattern = re.compile("|".join(r"\b" + re.escape(f) + r"\b" for f in sorted(set(forms))),
+                         re.IGNORECASE)
+    flat = re.sub(r"\s+", " ", order_text)
+    return [sentence for sentence in re.split(r"(?<=[.;:])\s+", flat)
+            if pattern.search(sentence) or _conjoined_mentions(unit_id, sentence)]
+
+
+def _specialise_verb(verb: Any, unit_id: Any, order_text: str, task_verbs: set) -> Any:
+    """Promote a general verb to the specific lexicon term the order actually uses."""
+    if not isinstance(verb, str) or not order_text:
+        return verb
+    sentences = " ".join(_sentences_about(str(unit_id or ""), order_text)).lower()
+    if not sentences:
+        return verb
+    for canonical, (generals, phrase) in _VERB_SPECIALISATIONS.items():
+        if verb in generals and canonical in task_verbs and phrase in sentences:
+            return canonical
+    return verb
+
+
+def _phase_scoped_times(order_text: str) -> bool:
+    """Does this order hang its clock times off phases rather than units?
+
+    Both conventions appear in the corpus. BN_OPORD_EASY_2 scopes time to a unit ("H-hour for A
+    Company's assault is 0630Z 20 May 25") and gives the other companies none. BN_OPORD_EASYMED_2
+    scopes it to a phase ("PHASE 1 begins at 0600Z 26 May 25", "Planned H-hour for PHASE 2
+    assaults is 0730Z 26 May 25") and every task in a phase inherits it. A gate that knows only
+    the first convention strips three correct times out of the second kind of order.
+    """
+    if not order_text:
+        return False
+    flat = re.sub(r"\s+", " ", order_text)
+    for sentence in re.split(r"(?<=[.;:])\s+", flat):
+        if re.search(r"\bphase\b", sentence, re.IGNORECASE) and _TIME_TOKEN.search(sentence):
+            return True
+    return False
+
+
+def _gate_absolute_time(task: Dict[str, Any], order_text: str, time_kinds: set,
+                        changes: List[str], where: str) -> None:
+    """Drop an absolute time the order never gave this task, by unit or by phase.
+
+    These orders state one clock time and scope it to one company — "H-hour for A Company's
+    assault is 0630Z 20 May 25" — and the model then stamps it on every task it emits. Measured
+    on the gold set, that invented time was the second largest source of field errors after the
+    verb vocabulary: four of sixteen tasks carried kind 'absolute' where gold says 'none'.
+
+    A time therefore survives if the order gives one to the task's unit OR to the task's phase,
+    and the gate abstains whenever it cannot establish scope at all — no sentence names the unit,
+    or the order times its phases and this task has no phase to check. Abstaining keeps whatever
+    the model produced, which is the safe direction: a time wrongly kept costs one field, while a
+    time wrongly dropped costs a field that was already right.
+
+    The known limit is that scope is read off sentence membership, so a sentence naming two units
+    licenses the time for both.
+    """
+    if not order_text or "none" not in time_kinds:
+        return
+    time_obj = task.get("time")
+    if not isinstance(time_obj, dict) or _text(time_obj.get("kind")) != "absolute":
+        return
+
+    unit_sentences = " ".join(_sentences_about(_text(task.get("unit")), order_text))
+    if not unit_sentences or _TIME_TOKEN.search(unit_sentences):
+        return
+
+    phase_id = _text(task.get("phase_id"))
+    if phase_id:
+        phase_sentences = " ".join(_sentences_about(phase_id, order_text))
+        if _TIME_TOKEN.search(phase_sentences):
+            return
+    elif _phase_scoped_times(order_text):
+        return  # the order times its phases and this task has no phase; not ours to judge
+
+    time_obj["kind"] = "none"
+    for field in ("start_iso", "end_iso", "reference", "offset_minutes"):
+        if field in time_obj:
+            time_obj[field] = "" if isinstance(time_obj.get(field), str) else None
+    changes.append(f"{where}.time: absolute time dropped, the order gives "
+                   f"{_text(task.get('unit')) or 'this unit'} none, by unit or phase")
+
+
 def _lemma_candidates(verb: str):
     v = verb.strip().lower().replace(" ", "_")
     yield v
@@ -245,6 +453,9 @@ def _canonical_verb(verb: Any, task_verbs: set) -> Any:
     verb with no doctrinal equivalent ('serves') is left alone to be reported as a warning."""
     if not isinstance(verb, str) or verb in task_verbs:
         return verb
+    synonym = _VERB_SYNONYMS.get(verb.strip().lower().replace(" ", "_"))
+    if synonym and synonym in task_verbs:
+        return synonym
     for candidate in _lemma_candidates(verb):
         if candidate in task_verbs:
             return candidate
@@ -296,8 +507,14 @@ def _fix_echelons(obj: Any, echelons: set, changes: List[str]) -> None:
             unit["echelon"] = derived
 
 
-def normalize_document(obj: Any) -> Any:
-    """Put doctrinally-correct answers into the lexicon's words, in place. Returns the same object."""
+def normalize_document(obj: Any, order_text: str = "") -> Any:
+    """Put doctrinally-correct answers into the lexicon's words, in place. Returns the same object.
+
+    `order_text` is optional and enables the two steps that need evidence from the document —
+    promoting a general verb to the specific one the order uses, and dropping an absolute time
+    the order never gave that unit. Without it those steps are skipped and nothing else changes,
+    so every existing caller keeps its old behaviour.
+    """
     if not isinstance(obj, dict):
         return obj
 
@@ -320,6 +537,8 @@ def normalize_document(obj: Any) -> Any:
     mission = obj.get("mission")
     if isinstance(mission, dict):
         fixed = _canonical_verb(mission.get("task_verb"), task_verbs)
+        fixed = _specialise_verb(fixed, (mission.get("unit") or obj.get("issuing_unit")),
+                                 order_text, task_verbs)
         if fixed != mission.get("task_verb"):
             changes.append(f"mission.task_verb: {mission['task_verb']!r} -> {fixed!r}")
             mission["task_verb"] = fixed
@@ -329,9 +548,11 @@ def normalize_document(obj: Any) -> Any:
         if not isinstance(task, dict):
             continue
         fixed = _canonical_verb(task.get("task_verb"), task_verbs)
+        fixed = _specialise_verb(fixed, task.get("unit"), order_text, task_verbs)
         if fixed != task.get("task_verb"):
             changes.append(f"tasks[{idx}].task_verb: {task['task_verb']!r} -> {fixed!r}")
             task["task_verb"] = fixed
+        _gate_absolute_time(task, order_text, time_kinds, changes, f"tasks[{idx}]")
         _name_empty_time(task.get("time"), time_kinds, changes, f"tasks[{idx}]")
 
     if changes:

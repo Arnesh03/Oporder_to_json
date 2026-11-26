@@ -90,6 +90,33 @@ def _ensure_dict(value: Any) -> dict:
     return {}
 
 
+def _coerce_container(value: Any, default: Any) -> Any:
+    """Put a required Execution key back into the container type the contract expects.
+
+    Small local models get the shape of a key wrong often enough to matter: they answer
+    coordinating_instructions as a list of sentences, or control_measures as a single string.
+    Normalisation downstream already handles exactly this with _ensure_dict/_ensure_list, but
+    validation runs first and used to abort the whole run — discarding three completed model
+    calls over a container type that the next function would have fixed anyway.
+
+    Nothing is invented and nothing is dropped: whatever the model wrote is carried into the
+    expected container's free-text "other" slot, where the merger treats it as unstructured
+    content rather than as a field it never filled in.
+    """
+    if isinstance(default, list):
+        return _ensure_list(value)
+
+    if not isinstance(default, dict) or isinstance(value, dict):
+        return value
+
+    # A dict-valued key answered as a list or a scalar: keep the content under "other" when
+    # the contract has that slot, so the text still reaches the merge.
+    salvaged = deepcopy(default)
+    if "other" in salvaged and isinstance(salvaged["other"], list):
+        salvaged["other"] = _ensure_list(value)
+    return salvaged
+
+
 def coerce_execution_raw(raw: Any) -> dict[str, Any]:
     """
     Leniently coerce raw LLM output into {"partial_json": ..., "registry": ...} format.
@@ -136,6 +163,8 @@ def coerce_execution_raw(raw: Any) -> dict[str, Any]:
         for pk, default_val in empty.items():
             if pk not in partial or partial[pk] is None:
                 partial[pk] = deepcopy(default_val)
+            else:
+                partial[pk] = _coerce_container(partial[pk], default_val)
     else:
         raw["partial_json"] = empty_execution_partial()
 

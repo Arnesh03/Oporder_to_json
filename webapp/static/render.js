@@ -76,90 +76,208 @@ export function renderSingle(r, expectedType) {
 function goldMetrics(m) {
   if (!m) return "";
   if (m.error) return `<div class="callout warn">${esc(m.error)}</div>`;
+  const o = m.overall || {};
+  const pct = (v) => (v === null || v === undefined ? "—" : `${v.toFixed(1)}%`);
   const cell = (label, v) => `<div class="metric"><div class="metric-label">${label}</div>
-    <div class="metric-value">${(v * 100).toFixed(1)}%</div><div class="bar"><span style="width:${Math.round(v * 100)}%"></span></div></div>`;
-  return `<div class="section-title"><span>Field match vs gold JSON</span></div>
-    <div class="metrics">${cell("Mission", m.mission)}${cell("Tasks", m.task)}${cell("Units", m.unit)}</div>`;
+    <div class="metric-value">${pct(v)}</div><div class="bar"><span style="width:${Math.round(v || 0)}%"></span></div></div>`;
+  const rows = Object.entries(m.tables || {})
+    .filter(([, s]) => s.n_gold || s.n_pred)
+    .map(([name, s]) => {
+      const cls = s.f1 >= 95 ? "ok" : s.f1 >= 60 ? "" : "bad";
+      return `<tr><td class="mono">${esc(name)}</td>
+        <td>${s.n_gold}</td><td>${s.n_pred}</td>
+        <td class="${cls}">${pct(s.precision)}</td>
+        <td class="${cls}">${pct(s.recall)}</td>
+        <td class="${cls}">${pct(s.f1)}</td>
+        <td>${s.fields === null ? "—" : pct(s.fields)}</td></tr>`;
+    }).join("");
+  return `<div class="section-title"><span>Scored against gold, table by table</span></div>
+    <div class="metrics">${cell("Precision", o.precision)}${cell("Recall", o.recall)}${cell("F1", o.f1)}${cell("Field match", o.fields)}</div>
+    <table class="tbl"><thead><tr><th>Table</th><th>Gold</th><th>Pred</th><th>P</th><th>R</th><th>F1</th><th>Fields</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
 }
 
-// The stored record keeps units, relations and tasks in separate id-linked lists. This shows the
-// same facts joined per unit and split by phase — the way a planner reads an order.
-function hierarchy(h) {
-  if (!h || !Array.isArray(h.units) || !h.units.length) return "";
-  const labels = h.phase_labels || {};
-  const phaseName = (pid) => labels[pid] || pid;
+const TABLE_ORDER = ["MetaData", "PrelimOpsInfo", "PhaseInfo", "Tasking", "Grouping",
+                     "AreaDefining", "UnitData", "SitInfo", "OwnSitInfo", "ComdElectr"];
 
-  const phaseRows = (buckets, kind) => Object.entries(buckets || {})
-    .filter(([, items]) => items && items.length)
-    .map(([pid, items]) => {
-      const lis = items.map((it) => {
-        if (kind === "grouping") {
-          if (it.kind === "standing") {
-            const bits = [
-              it.parent_id ? `under ${it.parent_name || it.parent_id}` : "",
-              it.command_relationship, it.support_relationship ? `support: ${it.support_relationship}` : "",
-              it.is_attachment ? "attached" : "",
-              (it.specialisations || []).join("/"),
-            ].filter(Boolean);
-            return `<li>${esc(bits.join(" · "))}</li>`;
-          }
-          const arrow = it.role === "from" ? "→" : "←";
-          return `<li>${esc(it.relation_type || "?")} ${arrow} ${esc(it.counterpart_name || it.counterpart || "?")}</li>`;
-        }
-        const objs = (it.objectives || []).map((o) => o.name || o.loc_id).filter(Boolean).join(", ");
-        const when = (it.time && (it.time.raw || it.time.kind)) || "";
-        const tags = [it.on_order && "on order", it.be_prepared && "be prepared"].filter(Boolean);
-        const bits = [objs, when].filter(Boolean).join(" · ");
-        return `<li><strong>${esc(it.task_verb || "?")}</strong>${bits ? ` <span class="muted">${esc(bits)}</span>` : ""}`
-          + `${tags.length ? ` ${tags.map((t) => badge(t, "warn")).join("")}` : ""}</li>`;
-      }).join("");
-      return `<div class="h-phase"><div class="h-phase-name">${esc(phaseName(pid))}</div><ul>${lis}</ul></div>`;
-    }).join("");
+// ── The mapping: which paragraph of the order each cell was read from ───────
+//
+// The record answers "what does the order say". This answers "where does it say it", which is
+// the question a reader checking the record actually has. Each paragraph carries the cells it
+// produced and each cell carries its paragraph, so either side can be read from the other.
 
-  const units = h.units.map((u) => {
-    const flags = [
-      u.is_main_effort ? badge("main effort", "ok") : "",
-      u.is_attachment ? badge("attached", "warn") : "",
-      u.echelon ? badge(u.echelon, "info") : "",
-    ].join("");
-    const g = phaseRows(u.grouping, "grouping");
-    const t = phaseRows(u.tasks, "tasks");
-    if (!g && !t) return `<div class="h-unit"><div class="h-unit-head"><strong>${esc(u.name)}</strong>`
-      + `<span class="mono muted">${esc(u.unit_id)}</span>${flags}</div>`
-      + `<p class="muted small">No grouping or tasks recorded.</p></div>`;
-    return `<div class="h-unit">
-      <div class="h-unit-head"><strong>${esc(u.name)}</strong><span class="mono muted">${esc(u.unit_id)}</span>${flags}
-        ${u.parent_id ? `<span class="muted small">under ${esc(u.parent_id)}</span>` : ""}</div>
-      ${g ? `<div class="h-sec"><div class="h-sec-name">grouping</div>${g}</div>` : ""}
-      ${t ? `<div class="h-sec"><div class="h-sec-name">tasks</div>${t}</div>` : ""}
+const ORIGIN_LABEL = {
+  rule: "read from the paragraph by rule",
+  derived: "computed from the paragraph",
+  heading: "taken from the heading above it",
+  model: "read by the model, then checked against the paragraph",
+};
+
+function cellKey(c) { return `${c.table}.${c.row}.${c.field}`; }
+
+function mappingSummary(m, goldProv) {
+  const s = m.summary || {};
+  const o = s.by_origin || {};
+  const pill = (n, label, kind) => `<span class="badge ${kind}">${n} ${label}</span>`;
+  const origins = Object.entries(o).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<span class="origin-chip" title="${esc(ORIGIN_LABEL[k] || k)}">
+      <i class="dot o-${esc(k)}"></i>${n} ${esc(k)}</span>`).join("");
+  const cites = goldProv ? `<span class="badge info">checked against hand-marked citations</span>` : "";
+  return `<div class="map-summary">
+      <div class="map-stats">
+        ${pill(s.mapped ?? 0, "paragraphs mapped", "ok")}
+        ${pill(s.unmapped ?? 0, "not mapped", s.unmapped ? "warn" : "")}
+        ${pill(s.cells ?? 0, "cells filled", "info")}
+        ${pill(s.rejected ?? 0, "values rejected", s.rejected ? "warn" : "")}
+        ${cites}
+      </div>
+      <div class="origins">${origins}</div>
     </div>`;
-  }).join("");
+}
 
-  const un = h.unassigned || {};
-  const orphan = (un.tasks || []).length + (un.relations || []).length;
-  // The cards are for reading; this is the same structure as data, for anyone who wants to copy
-  // it into a planning tool rather than look at it.
-  return `<div class="section-title"><span>By unit</span>${orphan ? badge(plural(orphan, "unresolved reference"), "bad") : ""}</div>
-    <div class="h-units">${units}</div>
-    ${jsonBlock("By unit — JSON", h)}`;
+function paragraphPane(m) {
+  let lastPath = null;
+  const items = m.blocks.map((b) => {
+    const head = b.path !== lastPath && b.path ? `<div class="map-path">${esc(b.path)}</div>` : "";
+    lastPath = b.path;
+    if (b.status === "heading") {
+      return `${head}<div class="para is-heading" data-block="${esc(b.id)}">
+        <span class="pid">${esc(b.id)}</span><span class="ptext">${esc(b.text)}</span></div>`;
+    }
+    const chips = [...new Set(b.cells.map((c) => c.table))]
+      .map((t) => `<span class="chip">${esc(t)}</span>`).join("");
+    const cls = b.cells.length ? "is-mapped" : "is-unmapped";
+    const note = b.cells.length
+      ? `<div class="pfields">${b.cells.map((c) => `<span class="pfield" data-cell="${esc(cellKey(c))}">
+            <i class="dot o-${esc(c.how)}"></i>${esc(c.table)}.${esc(c.field)}</span>`).join("")}</div>`
+      : `<div class="pwhy">${esc(b.why || "Not mapped.")}</div>`;
+    return `${head}<div class="para ${cls}" data-block="${esc(b.id)}" tabindex="0">
+        <div class="phead"><span class="pid">${esc(b.id)}</span><span class="pchips">${chips}</span></div>
+        <div class="ptext">${esc(b.text)}</div>${note}</div>`;
+  }).join("");
+  return `<div class="pane pane-doc"><div class="pane-head">The order, paragraph by paragraph</div>
+    <div class="pane-body" id="map-doc">${items}</div></div>`;
+}
+
+function tablePane(j, m) {
+  const byCell = new Map();
+  for (const c of m.cells) byCell.set(cellKey(c), c);
+  const blocks = TABLE_ORDER.map((name) => {
+    const v = j[name];
+    const rows = Array.isArray(v) ? v : (v && typeof v === "object" ? [v] : []);
+    const filled = rows.map((r, i) => [r, i])
+      .filter(([r]) => r && Object.values(r).some((x) => x !== "" && x !== null));
+    if (!filled.length) {
+      const why = name === "ComdElectr" || name === "PrelimOpsInfo"
+        ? "No paragraph of this order states a value for it."
+        : "Empty — no paragraph of this order states a value for it.";
+      return `<div class="tbl-block"><div class="tbl-head">${esc(name)}
+        <span class="badge">empty</span></div><p class="tbl-empty">${esc(why)}</p></div>`;
+    }
+    const cols = Object.keys(filled[0][0]);
+    const head = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+    const body = filled.map(([r, i]) => `<tr>${cols.map((c) => {
+      const val = r[c];
+      const txt = val === null || val === undefined ? "" : String(val);
+      const cell = byCell.get(`${name}.${i}.${c}`);
+      if (!cell || txt === "") return `<td class="is-empty"></td>`;
+      return `<td class="is-cell" data-cell="${esc(`${name}.${i}.${c}`)}" data-block="${esc(cell.block)}"
+        tabindex="0" title="${esc(txt)} — ${esc(ORIGIN_LABEL[cell.how] || cell.how)}, ${esc(cell.block)}">
+        <span class="cval">${esc(trunc(txt, 44))}</span><i class="dot o-${esc(cell.how)}"></i>
+        <span class="src">${esc(cell.block)}</span></td>`;
+    }).join("")}</tr>`).join("");
+    return `<div class="tbl-block"><div class="tbl-head">${esc(name)}
+      <span class="badge info">${plural(filled.length, "row")}</span></div>
+      <div class="scroll-x"><table class="tbl maptbl"><thead><tr>${head}</tr></thead>
+      <tbody>${body}</tbody></table></div></div>`;
+  }).join("");
+  return `<div class="pane pane-tables"><div class="pane-head">The ten tables, cell by cell</div>
+    <div class="pane-body" id="map-tables">${blocks}</div></div>`;
+}
+
+function rejectedList(m) {
+  if (!m.rejected || !m.rejected.length) return "";
+  return `<div class="section-title"><span>Values the span check refused (${m.rejected.length})</span></div>
+    <p class="note-inline">The model proposed each of these and no paragraph supports it, so the
+      attribute was left empty instead. This is the mechanism that keeps a plausible value the
+      order does not contain out of the record.</p>
+    <table class="tbl"><thead><tr><th>Table</th><th>Attribute</th><th>Proposed</th>
+      <th>Paragraph</th><th>Why refused</th></tr></thead><tbody>
+    ${m.rejected.map((r) => `<tr><td class="mono">${esc(r.table)}</td><td class="mono">${esc(r.field)}</td>
+      <td class="wrap">${esc(r.value)}</td><td class="mono">${esc(r.block)}</td>
+      <td class="wrap">${esc(r.why)}</td></tr>`).join("")}</tbody></table>`;
+}
+
+export function renderMapping(r) {
+  const m = r.mapping;
+  if (!m || !Array.isArray(m.blocks)) return "";
+  const j = r.json && typeof r.json === "object" ? r.json : {};
+  return `<div class="section-title"><span>Paragraph → table mapping</span>
+      <span class="muted">click a paragraph or a cell to link the two</span></div>
+    ${mappingSummary(m, r.gold_provenance)}
+    <div class="map-legend">
+      ${Object.entries(ORIGIN_LABEL).map(([k, v]) =>
+        `<span class="origin-chip"><i class="dot o-${k}"></i>${esc(v)}</span>`).join("")}
+    </div>
+    <div class="map-grid">${paragraphPane(m)}${tablePane(j, m)}</div>
+    ${rejectedList(m)}`;
+}
+
+// One block per table of the DB-from-Op-Order schema. An empty table is shown as present and
+// empty rather than hidden: a missing table and an empty one mean different things here.
+function tableBlocks(j) {
+  return TABLE_ORDER.map((name) => {
+    const v = j[name];
+    const rows = Array.isArray(v) ? v : (v && typeof v === "object" ? [v] : []);
+    const filled = rows.filter((r) => r && Object.values(r).some((x) => x !== "" && x !== null));
+    if (!filled.length) {
+      return `<div class="section-title"><span>${esc(name)}</span>${badge("empty", "")}</div>`;
+    }
+    const cols = Object.keys(filled[0]);
+    const head = cols.map((c) => `<th>${esc(c)}</th>`).join("");
+    const body = filled.map((r) => `<tr>${cols.map((c) => {
+      const val = r[c];
+      const txt = val === null || val === undefined ? "" : String(val);
+      return `<td title="${esc(txt)}">${esc(trunc(txt, 60))}</td>`;
+    }).join("")}</tr>`).join("");
+    return `<div class="section-title"><span>${esc(name)}</span>${badge(plural(filled.length, "row"), "info")}</div>
+      <div class="scroll-x"><table class="tbl"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }).join("");
 }
 
 export function renderOpord(r) {
   const j = r.json && typeof r.json === "object" ? r.json : {};
-  const n = (v) => (Array.isArray(v) ? v.length : 0);
+  const nrows = (v) => (Array.isArray(v) ? v.filter((x) => x && Object.values(x).some((y) => y !== "" && y !== null)).length
+                                         : (v && typeof v === "object" ? 1 : 0));
   const head = [
     r.is_valid ? badge("✓ Valid", "ok") : badge("✗ Invalid", "bad"),
     badge(plural(r.errors.length, "error"), r.errors.length ? "bad" : ""),
     badge(plural(r.warnings.length, "warning"), r.warnings.length ? "warn" : ""),
   ].join("");
-  const counts = [["task", n(j.tasks)], ["unit", n(j.grouping?.units)], ["phase", n(j.phases)], ["location", n(j.locations)]]
-    .map(([k, c]) => badge(plural(c, k), "info")).join("");
-  return `<div class="result-head">${head}<div class="meta">${esc(r.doc_id)} · ${esc(r.model)} · ${r.mode === "staged" ? "staged, 4 calls" : "single call"} · ${r.elapsed_s}s</div></div>
+  const populated = TABLE_ORDER.filter((t) => nrows(j[t])).length;
+  const counts = [
+    badge(`${populated} of 10 tables populated`, "info"),
+    badge(plural(nrows(j.Tasking), "tasking row"), "info"),
+    badge(plural(nrows(j.UnitData), "unit"), "info"),
+    badge(plural(nrows(j.PhaseInfo), "phase"), "info"),
+  ].join("");
+  // Each strategy describes itself; the previous version called everything that was not
+  // "grounded" a ten-call pass, which mislabelled the hybrid and the per-unit runs.
+  const HOW = {
+    grounded: "paragraph by paragraph, every value checked against its paragraph",
+    hybrid: "staged, then one agent per unit it missed",
+    per_unit: "a roster pass, then one agent per unit",
+    tables: "ten tables, one call each",
+    whole: "ten tables, one call each",
+  };
+  const how = HOW[r.mode] || r.mode;
+  const mapped = r.mapping ? renderMapping(r) : "";
+  return `<div class="result-head">${head}<div class="meta">${esc(r.doc_id)} · ${esc(r.model)} · ${esc(how)} · ${r.elapsed_s}s</div></div>
     <div class="section-title"><span>Contents</span></div><div class="counts">${counts}</div>
     ${goldMetrics(r.gold_metrics)}
     ${issues("Errors", r.errors)}
     ${issues("Warnings", r.warnings, "warn")}
-    ${hierarchy(r.hierarchy)}
+    ${mapped || tableBlocks(j)}
     ${jsonBlock("Full record — JSON", r.json)}`;
 }
 

@@ -1,3 +1,9 @@
+"""Runtime entry points for the DB-from-Op-Order (v2) schema.
+
+The v1 nested-battalion path — single call, staged, per-unit agents and hybrid — was retired on
+21 November 2026 and now lives under legacy/v1/. What remains here is the shared plumbing
+(loading an order, writing the run log and the prediction files) and the table pipeline.
+"""
 from __future__ import annotations
 
 import json
@@ -11,11 +17,8 @@ import re
 from app.config import PREDS_DIR
 
 from .config import ROOT_DIR, SCHEMA_JSON_PATH
-from .retriever import get_context
-from .new_validators import normalize_document, validate_report
-from .llm_client import generate_opord_json, active_model_name
+from .llm_client import active_model_name
 from .logger import get_logger
-from .utils import extract_json
 
 logger = get_logger("pipeline")
 
@@ -99,6 +102,24 @@ def _load_opord_text(filename_or_path: str) -> tuple[str, str]:
     return doc_id, text
 
 
+def _resolve_opord_path(filename_or_path: str) -> Path:
+    """Where _load_opord_text looks, but returning the file rather than its text.
+
+    The grounded pipeline segments the document itself — it needs the outline, which a flat
+    string has already thrown away — so it needs the path, not the text.
+    """
+    p = Path(filename_or_path)
+    if not p.exists():
+        candidates = [DATA_OPORDS_DIR / filename_or_path]
+        name = Path(filename_or_path).stem
+        candidates += [ASSETS_EXAMPLES_DIR / name / f"{name}.docx",
+                       ASSETS_EXAMPLES_DIR / name / f"{name}.txt"]
+        p = next((c for c in candidates if c.exists()), p)
+    if not p.exists():
+        raise FileNotFoundError(f"OPORD file not found: {filename_or_path}")
+    return p
+
+
 def _ensure_db_schema(conn: sqlite3.Connection) -> None:
     cur = conn.cursor()
     cur.execute(
@@ -167,213 +188,6 @@ def _save_to_db(
 
 
 
-def run_pipeline_for_text(
-    opord_text: str,
-    doc_id: str = "asr_transcript",
-    k: int = 6,
-    rebuild_vs: bool = False,
-) -> dict[str, Any]:
-    t0 = time.time()
-    logger.info("═" * 60)
-    logger.info("PIPELINE START (text mode) — doc_id=%s, k=%d", doc_id, k)
-    logger.info("Input text length: %d chars", len(opord_text))
-
-    schema_text = SCHEMA_JSON_PATH.read_text(
-        encoding="utf-8",
-        errors="ignore",
-    ).strip()
-    logger.info("Schema loaded — %d chars", len(schema_text))
-
-    query = (
-        "battalion opord schema fields lexicon actions "
-        "time tasks units location conversion guide"
-    )
-
-    logger.info("Retrieving RAG context (k=%d)...", k)
-    context_chunks = get_context(
-        query=query,
-        k=k,
-        rebuild=rebuild_vs,
-    )
-    logger.info("RAG context retrieved — %d chunks", len(context_chunks))
-
-    logger.info("Calling LLM for JSON generation...")
-    llm_t0 = time.time()
-    raw = generate_opord_json(
-        opord_text=opord_text,
-        context_chunks=context_chunks,
-        schema_text=schema_text,
-        doc_id=doc_id,
-    )
-    logger.info("LLM response received — %d chars in %.2fs", len(raw), time.time() - llm_t0)
-
-    obj = extract_json(raw)
-    logger.info("JSON parsed successfully — %d top-level keys", len(obj) if isinstance(obj, dict) else 0)
-
-    if (
-        isinstance(obj, dict)
-        and "doc_id" in obj
-        and obj.get("doc_id") in [None, "", "<string>"]
-    ):
-        obj["doc_id"] = doc_id
-
-    # Say a correct answer in the lexicon's words before judging it, so an extraction isn't failed
-    # for spelling ("occupies" where the lexicon says "occupy") or for naming a field the schema
-    # spells differently. The run is saved after this, so the stored JSON is the normalised one.
-    obj = normalize_document(obj)
-
-    logger.info("Running validation...")
-    ok, errors, warnings = validate_report(obj)
-    logger.info("Validation result: ok=%s, errors=%d, warnings=%d", ok, len(errors), len(warnings))
-
-    if not ok:
-        logger.warning("VALIDATION FAILED (SAVE-AND-MARK mode)")
-        print("VALIDATION FAILED (SAVE-AND-MARK mode):")
-        for e in errors:
-            logger.warning("  Error: %s", e)
-            print(" -", e)
-
-        for w in warnings:
-            logger.warning("  Warning: %s", w)
-            print(" - WARN:", w)
-
-    model_name = active_model_name()
-
-    rid = _save_to_db(
-        doc_id=doc_id,
-        model_name=model_name,
-        obj=obj,
-        is_valid=ok,
-        errors=errors,
-        warnings=warnings,
-    )
-
-    if os.getenv("SAVE_PRED_FILES", "1").strip() == "1":
-        _write_pred_files(
-            doc_id=doc_id,
-            rid=rid,
-            model_name=model_name,
-            obj=obj,
-            ok=ok,
-            errors=errors,
-            warnings=warnings,
-        )
-
-    elapsed = time.time() - t0
-    logger.info("PIPELINE COMPLETE (text mode) — doc_id=%s, valid=%s, run_id=%d, elapsed=%.2fs", doc_id, ok, rid, elapsed)
-    logger.info("═" * 60)
-    return obj
-
-def run_pipeline_for_file(filename_or_path: str, k: int = 6, rebuild_vs: bool = False) -> dict[str, Any]:
-    """
-    1) Load OPORD text
-    2) Retrieve doctrine/guides from vector store
-    3) Call LLM to generate JSON
-    4) Parse JSON
-    5) Validate shape + schema/lexicon
-    6) Save result
-    """
-    t0 = time.time()
-    logger.info("═" * 60)
-    logger.info("PIPELINE START (file mode) — input=%s, k=%d", filename_or_path, k)
-
-    doc_id, opord_text = _load_opord_text(filename_or_path)
-
-    # Load full schema JSON text (we will pass it to the model every time)
-    schema_text = SCHEMA_JSON_PATH.read_text(encoding="utf-8", errors="ignore").strip()
-    logger.info("Schema loaded — %d chars", len(schema_text))
-
-    # Retrieval query: keep it generic but targeted
-    query = "battalion opord schema fields lexicon actions time tasks units location conversion guide"
-    logger.info("Retrieving RAG context (k=%d)...", k)
-    context_chunks = get_context(query=query, k=k, rebuild=rebuild_vs)
-    logger.info("RAG context retrieved — %d chunks, total %d chars", len(context_chunks), sum(len(c) for c in context_chunks))
-
-    # LLM call (your llm_client decides local vs api via env vars)
-    logger.info("Calling LLM for JSON generation...")
-    llm_t0 = time.time()
-    raw = generate_opord_json(
-        opord_text=opord_text,
-        context_chunks=context_chunks,
-        schema_text=schema_text,
-        doc_id=doc_id,
-        source_path=filename_or_path,
-    )
-    logger.info("LLM response received — %d chars in %.2fs", len(raw), time.time() - llm_t0)
-
-    obj = extract_json(raw)
-    logger.info("JSON parsed successfully — %d top-level keys", len(obj) if isinstance(obj, dict) else 0)
-
-    # Ensure doc_id is present if schema has it
-    if isinstance(obj, dict) and "doc_id" in obj and (obj.get("doc_id") in [None, "", "<string>"]):
-        obj["doc_id"] = doc_id
-
-    # Say a correct answer in the lexicon's words before judging it, so an extraction isn't failed
-    # for spelling ("occupies" where the lexicon says "occupy") or for naming a field the schema
-    # spells differently. The run is saved after this, so the stored JSON is the normalised one.
-    obj = normalize_document(obj)
-
-    logger.info("Running validation...")
-    ok, errors, warnings = validate_report(obj)
-    logger.info("Validation result: ok=%s, errors=%d, warnings=%d", ok, len(errors), len(warnings))
-
-    if not ok:
-        logger.warning("VALIDATION FAILED (SAVE-AND-MARK mode)")
-        print("VALIDATION FAILED (SAVE-AND-MARK mode):")
-        for e in errors:
-            logger.warning("  Error: %s", e)
-            print(" -", e)
-        for w in warnings:
-            logger.warning("  Warning: %s", w)
-            print(" - WARN:", w)
-    elif os.getenv("RAG_DEBUG", "0") == "1":
-        if warnings:
-            print("VALIDATION WARNINGS:")
-            for w in warnings:
-                print(" -", w)
-
-
-    # Save run under the active backend's model (e.g. OPENROUTER_MODEL when LLM_BACKEND=openrouter, "gold" for gold)
-    model_name = active_model_name()
-
-    rid = _save_to_db(
-        doc_id=doc_id,
-        model_name=model_name,
-        obj=obj,
-        is_valid=ok,
-        errors=errors,
-        warnings=warnings,
-    )
-
-    if os.getenv("SAVE_PRED_FILES", "1").strip() == "1":
-        _write_pred_files(
-            doc_id=doc_id,
-            rid=rid,
-            model_name=model_name,
-            obj=obj,
-            ok=ok,
-            errors=errors,
-            warnings=warnings,
-        )
-
-
-    if os.getenv("QUIET", "0") != "1":
-        status = "PASSED" if ok else "FAILED"
-        print(f"Schema validation {status}. Final JSON:")
-        print(json.dumps(obj, indent=2, ensure_ascii=False))
-        print(f"Saved to DB. valid={1 if ok else 0}")
-
-    
-    if (not ok) and os.getenv("PIPELINE_STRICT", "0").strip() == "1":
-        raise ValueError("Validation failed (PIPELINE_STRICT=1).")
-
-    elapsed = time.time() - t0
-    logger.info("PIPELINE COMPLETE (file mode) — doc_id=%s, valid=%s, run_id=%d, elapsed=%.2fs", doc_id, ok, rid, elapsed)
-    logger.info("═" * 60)
-    return obj
-
-
-
 def _safe_name(s: str) -> str:
     s = (s or "").strip()
     s = s.replace("/", "__").replace(":", "__")
@@ -406,46 +220,101 @@ def _write_pred_files(doc_id: str, rid: int, model_name: str, obj: dict, ok: boo
 
     logger.info("Prediction files saved: %s, %s", pred_path.name, rep_path.name)
 
-def run_multicall_pipeline_for_file(filename_or_path: str) -> dict[str, Any]:
-    """Extract one OPORD in four staged passes instead of a single whole-document request.
+def run_table_pipeline_for_text(text: str, doc_id: str = "pasted_text") -> dict[str, Any]:
+    """The table pipeline over text pasted into the console rather than a .docx."""
+    from .schema_v2 import validate as validate_v2
+    from .table_agents import run_table_agents
 
-    Same inputs, same schema and same checks as run_pipeline_for_file — only the generation
-    strategy differs. One request has to fit the prompt and the entire answer in one context
-    window, which is what truncated long orders and made whole sections go missing; four smaller
-    requests each have room, and the merger starts from the full schema template so no top-level
-    key can be absent by accident.
+    t0 = time.time()
+    logger.info("TABLE-AGENT START — pasted text, %d chars, doc_id=%s", len(text or ""), doc_id)
+    obj = run_table_agents(text or "", doc_id=doc_id)
+    ok, errors, warnings = validate_v2(obj)
+    model_name = active_model_name()
+    rid = _save_to_db(doc_id=doc_id, model_name=model_name, obj=obj,
+                      is_valid=ok, errors=errors, warnings=warnings)
+    if os.getenv("SAVE_PRED_FILES", "1").strip() == "1":
+        _write_pred_files(doc_id=doc_id, rid=rid, model_name=model_name, obj=obj,
+                          ok=ok, errors=errors, warnings=warnings)
+    logger.info("TABLE-AGENT COMPLETE — valid=%s, run_id=%d, elapsed=%.2fs", ok, rid, time.time() - t0)
+    return obj
+
+
+def run_grounded_pipeline_for_file(filename_or_path: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Extract into the ten tables paragraph by paragraph, returning (record, mapping).
+
+    The record is exactly the ten tables, so it validates, saves and scores like any other. The
+    mapping is the second half of the result and has no place in the record: it says which
+    paragraph of the order each cell was read from, and which paragraphs produced nothing.
+    """
+    from .grounded import run as run_grounded
+
+    t0 = time.time()
+    logger.info("=" * 60)
+    logger.info("GROUNDED START — input=%s", filename_or_path)
+    path = _resolve_opord_path(filename_or_path)
+    doc_id = path.stem
+    obj, mapping = run_grounded(str(path), doc_id=doc_id)
+
+    from .schema_v2 import validate as validate_v2
+    ok, errors, warnings = validate_v2(obj)
+    model_name = active_model_name()
+    rid = _save_to_db(doc_id=doc_id, model_name=model_name, obj=obj,
+                      is_valid=ok, errors=errors, warnings=warnings)
+    if os.getenv("SAVE_PRED_FILES", "1").strip() == "1":
+        _write_pred_files(doc_id=doc_id, rid=rid, model_name=model_name, obj=obj,
+                          ok=ok, errors=errors, warnings=warnings)
+        d = PREDS_DIR / doc_id
+        with open(d / f"{rid:06d}__{_safe_name(model_name)}__mapping.json", "w", encoding="utf-8") as f:
+            json.dump(mapping, f, ensure_ascii=False, indent=2)
+    logger.info("GROUNDED COMPLETE — doc_id=%s, valid=%s, run_id=%d, elapsed=%.2fs",
+                doc_id, ok, rid, time.time() - t0)
+    logger.info("=" * 60)
+    return obj, mapping
+
+
+def run_grounded_pipeline_for_text(text: str, doc_id: str = "pasted_text") -> tuple[dict, dict]:
+    """The same, over text pasted into the console. The outline is then read from the text's own
+    numbering, since pasted text carries no Word styles."""
+    from .grounded import run as run_grounded
+    from .schema_v2 import validate as validate_v2
+
+    obj, mapping = run_grounded(text or "", doc_id=doc_id)
+    ok, errors, warnings = validate_v2(obj)
+    model_name = active_model_name()
+    rid = _save_to_db(doc_id=doc_id, model_name=model_name, obj=obj,
+                      is_valid=ok, errors=errors, warnings=warnings)
+    logger.info("GROUNDED COMPLETE — pasted text, valid=%s, run_id=%d", ok, rid)
+    return obj, mapping
+
+
+def run_table_pipeline_for_file(filename_or_path: str) -> dict[str, Any]:
+    """Extract into the ten DB-from-Op-Order tables, one model call per table.
+
+    This is the v2 schema path. It does not share the v1 normaliser or validator: those are
+    written against the nested battalion schema, and the ten tables are flat, typed and coded
+    differently. Validation is app.schema_v2.validate, which checks cardinality, the declared
+    attribute types and the codes the specification lists.
     """
     t0 = time.time()
     logger.info("=" * 60)
-    logger.info("MULTICALL START — input=%s", filename_or_path)
+    logger.info("TABLE-AGENT START — input=%s", filename_or_path)
 
     doc_id, opord_text = _load_opord_text(filename_or_path)
     logger.info("Loaded %d chars for doc_id=%s", len(opord_text), doc_id)
 
-    from .multicall import run_multicall_for_text
+    from .schema_v2 import validate as validate_v2
+    from .table_agents import run_table_agents
 
     llm_t0 = time.time()
-    obj = run_multicall_for_text(
-        text=opord_text,
-        doc_id=doc_id,
-        backend=os.getenv("LLM_BACKEND", "ollama").strip().lower(),
-        save_artifacts=False,
-    )
-    logger.info("All stages complete in %.2fs", time.time() - llm_t0)
+    obj = run_table_agents(opord_text, doc_id=doc_id)
+    logger.info("All ten table passes complete in %.2fs", time.time() - llm_t0)
 
-    if isinstance(obj, dict) and obj.get("doc_id") in (None, "", "<string>"):
-        obj["doc_id"] = doc_id
-
-    # Identical tail to the single-call path, so a staged run is scored, normalised, stored and
-    # rendered exactly like any other — the two strategies stay comparable.
-    obj = normalize_document(obj)
-    ok, errors, warnings = validate_report(obj)
+    ok, errors, warnings = validate_v2(obj)
     logger.info("Validation result: ok=%s, errors=%d, warnings=%d", ok, len(errors), len(warnings))
-    if not ok:
-        for e in errors:
-            logger.warning("  Error: %s", e)
-        for w in warnings:
-            logger.warning("  Warning: %s", w)
+    for e in errors:
+        logger.warning("  Error: %s", e)
+    for w in warnings[:20]:
+        logger.warning("  Warning: %s", w)
 
     model_name = active_model_name()
     rid = _save_to_db(doc_id=doc_id, model_name=model_name, obj=obj,
@@ -454,7 +323,8 @@ def run_multicall_pipeline_for_file(filename_or_path: str) -> dict[str, Any]:
         _write_pred_files(doc_id=doc_id, rid=rid, model_name=model_name, obj=obj,
                           ok=ok, errors=errors, warnings=warnings)
 
-    logger.info("MULTICALL COMPLETE — doc_id=%s, valid=%s, run_id=%d, elapsed=%.2fs",
+    logger.info("TABLE-AGENT COMPLETE — doc_id=%s, valid=%s, run_id=%d, elapsed=%.2fs",
                 doc_id, ok, rid, time.time() - t0)
     logger.info("=" * 60)
     return obj
+

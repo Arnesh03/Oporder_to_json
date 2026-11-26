@@ -41,21 +41,16 @@ from dotenv import load_dotenv  # noqa: E402
 
 from app.config import ROOT_DIR  # noqa: E402  (also loads .env)
 from app.llm_client import DEFAULT_MODELS, _get_available_buckets, _normalize_bucket, active_model_name  # noqa: E402
-from app.new_validators import validate_report  # noqa: E402
+from app.schema_v2 import validate as validate_report  # noqa: E402
 from app.pipeline import (  # noqa: E402
     DB_PATH,
-    run_multicall_pipeline_for_file,
-    run_pipeline_for_file,
-    run_pipeline_for_text,
+    run_table_pipeline_for_text,
+    run_table_pipeline_for_file,
+    run_grounded_pipeline_for_file,
+    run_grounded_pipeline_for_text,
 )
-from app.hierarchy import to_unit_hierarchy  # noqa: E402
 from app import learned_hints  # noqa: E402
 from app.single_command_pipeline import run_single_command_detailed  # noqa: E402
-from scripts.battalion_opord_eval import (  # noqa: E402
-    compute_mission_field_accuracy,
-    compute_task_field_accuracy,
-    compute_unit_field_accuracy,
-)
 from scripts.eval_single_commands import DATASET, _read, summarize  # noqa: E402
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -134,20 +129,36 @@ def _single_db() -> str:
 
 
 def _gold_metrics(doc_id: str, pred: Any) -> dict | None:
-    """Field accuracies vs assets/examples/<doc_id>/<doc_id>.json when that gold file exists."""
+    """Score a v2 record against gold, table by table.
+
+    Rows are aligned by content rather than by position and precision is reported, so a table
+    cannot score well by emitting nothing, and a correct row found in a different place still
+    counts. Unit names are compared across their surface forms: 'A_Coy' and 'A Company' are
+    one unit.
+    """
     name = Path(doc_id).name
     gold_path = EXAMPLES_DIR / name / f"{name}.json"
     if not gold_path.exists() or not isinstance(pred, dict):
         return None
     gold = json.loads(gold_path.read_text(encoding="utf-8"))
     try:
-        return {
-            "mission": compute_mission_field_accuracy(gold, pred),
-            "task": compute_task_field_accuracy(gold, pred),
-            "unit": compute_unit_field_accuracy(gold, pred),
-        }
-    except Exception as e:  # malformed prediction, e.g. tasks that are not objects
+        from scripts.eval_tables import score as score_tables
+        return score_tables(gold, pred)
+    except Exception as e:  # malformed prediction
         return {"error": f"Could not score against gold: {e}"}
+
+
+def _gold_provenance(doc_id: str) -> dict | None:
+    """The hand-checked paragraph citations for an example, where one exists, so the console can
+    show which of the record's citations agree with the gold's."""
+    name = Path(doc_id).name
+    path = EXAMPLES_DIR / name / f"{name}.provenance.json"
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
 
 
 def _decode(value: Any) -> Any:
@@ -211,9 +222,32 @@ def _run_opord(body: dict) -> dict:
     source = body.get("source")
     # "staged" extracts the order in four passes and merges onto the full schema template, which
     # measured far better on unit/ORBAT structure for ~50% more time; "single" is one request for
-    # the whole document. Both share the same validators, normaliser and scoring downstream.
-    staged = (body.get("mode") or "single").strip().lower() == "staged"
-    convert_file = run_multicall_pipeline_for_file if staged else run_pipeline_for_file
+    # the whole document. "hybrid" runs staged and then, only when the roster finds units staged
+    # missed, the per-unit agents on top of it. All of them share the same validators, normaliser
+    # and scoring downstream, so the four stay comparable.
+    mode = (body.get("mode") or "tables").strip().lower()
+    # v1 (single / staged / per-unit / hybrid) is retired: it produced the nested battalion
+    # record, and the project now targets the ten-table DB-from-Op-Order schema.
+    #
+    # "tables" gives each of the ten passes the whole order. "grounded" segments the order into
+    # paragraphs first, routes each to the tables its position can feed, and verifies every value
+    # against the paragraph it came from — so it also returns the mapping from paragraph to cell.
+    # Every strategy goes through app.strategies, so the console runs exactly what
+    # scripts/compare_strategies_v2.py measures.
+    from app.strategies import RUNNERS, run as run_strategy
+
+    alias = {"tables": "whole"}
+    strategy = alias.get(mode, mode)
+    if strategy not in RUNNERS:
+        raise ApiError(400, f"Unknown extraction strategy {mode!r}; "
+                            f"one of {', '.join(sorted(RUNNERS) | {'tables'})}")
+    mapping = None
+
+    def convert(path_or_text: str, doc: str):
+        rec, m = run_strategy(strategy, path_or_text, doc_id=doc)
+        # Only the paragraph-anchored strategies produce a mapping worth rendering; the
+        # whole-order passes see no paragraph boundaries, so there is nothing to show.
+        return rec, (m if (m or {}).get("blocks") else None)
     with _RUN_LOCK, _llm_settings(body.get("backend"), body.get("model")), tempfile.TemporaryDirectory() as tmp:
         t0 = time.time()
         if source == "example":
@@ -221,7 +255,8 @@ def _run_opord(body: dict) -> dict:
             path = EXAMPLES_DIR / ex_id / f"{ex_id}.docx"
             if not ex_id or not path.exists():
                 raise ApiError(400, f"Unknown example {ex_id!r}")
-            doc_id, obj = ex_id, convert_file(str(path))
+            doc_id = ex_id
+            obj, mapping = convert(str(path), doc_id)
         elif source == "file":
             name = Path(body.get("filename") or "").name
             if Path(name).suffix.lower() not in (".docx", ".txt"):
@@ -232,16 +267,20 @@ def _run_opord(body: dict) -> dict:
                 raise ApiError(400, "File content is not valid base64.")
             path = Path(tmp) / name
             path.write_bytes(data)
-            doc_id, obj = path.stem, convert_file(str(path))
+            doc_id = path.stem
+            obj, mapping = convert(str(path), doc_id)
         elif source == "text":
             text = (body.get("text") or "").strip()
             if not text:
                 raise ApiError(400, "Paste OPORD text first.")
             doc_id = (body.get("doc_id") or "").strip() or "ui_text"
-            if staged:
-                raise ApiError(400, "Staged extraction needs a file or example, not pasted text. "
-                                    "Switch the strategy to single call, or upload the order.")
-            obj = run_pipeline_for_text(text, doc_id=doc_id)
+            if strategy in ("per_unit", "hybrid"):
+                raise ApiError(400, f"The {mode} strategy needs an order with an outline to "
+                                    "find units in. Upload the order, or pick an example.")
+            if strategy == "grounded":
+                obj, mapping = run_grounded_pipeline_for_text(text, doc_id=doc_id)
+            else:
+                obj = run_table_pipeline_for_text(text, doc_id=doc_id)
         else:
             raise ApiError(400, "source must be 'example', 'file' or 'text'.")
         model = active_model_name()
@@ -251,15 +290,18 @@ def _run_opord(body: dict) -> dict:
     return {
         "doc_id": doc_id,
         "model": model,
-        "mode": "staged" if staged else "single",
+        "mode": mode,
         "json": obj,
+        # Where every cell came from, and which paragraphs produced nothing. Only the grounded
+        # strategy can answer that: the whole-order passes never see a paragraph boundary.
+        "mapping": mapping,
+        "gold_provenance": _gold_provenance(doc_id),
         "is_valid": ok,
         "errors": errors,
         "warnings": warnings,
         "gold_metrics": _gold_metrics(doc_id, obj),
         # The flat record is what gets validated and scored; this is the same facts regrouped
         # per unit so the result can actually be read.
-        "hierarchy": to_unit_hierarchy(obj),
         "elapsed_s": elapsed,
     }
 
@@ -354,7 +396,6 @@ def api_history(query: dict) -> dict:
     # here — otherwise past runs show raw JSON while a fresh conversion shows the readable view.
     for row in out["opord_runs"]:
         doc = row.get("json_output")
-        row["hierarchy"] = to_unit_hierarchy(doc) if isinstance(doc, dict) else None
     return out
 
 

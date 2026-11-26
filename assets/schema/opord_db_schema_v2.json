@@ -1,0 +1,49 @@
+{
+  "schema_version": "opord_db_v2",
+  "MetaData": {
+    "UnitName": "",
+    "PlayerName": "",
+    "OwnEn": "",
+    "OpOrdNumber": null,
+    "OpOrdInfo": "",
+    "Mission": "",
+    "NoOfPhases": null,
+    "PrelimOps": ""
+  },
+  "PrelimOpsInfo": [
+    { "UnitName": "", "PrelimOps": "", "Task": null, "TaskedUnit": "", "DTG": "", "Remarks": "" }
+  ],
+  "PhaseInfo": [
+    { "UnitName": "", "PhNumer": null, "Task": null }
+  ],
+  "Tasking": [
+    {
+      "Phaseno": null, "UnitName": "", "Task": null,
+      "RelatedTo": "", "RelatedToPuropse": "", "RelatedFrom": "",
+      "Objective": "", "TimingType": null, "DTG": "",
+      "SuccessSignal": "", "Formation": null, "StartLoc": "", "Remarks": ""
+    }
+  ],
+  "Grouping": [
+    {
+      "UnitName": "", "Qty": null, "GroupedTo": "", "Phaseno": null,
+      "Duration": null, "FromDTG": "", "ToDTG": "", "DTG": "",
+      "GroupedUnit": "", "Remarks": ""
+    }
+  ],
+  "AreaDefining": [
+    { "AreaType": "", "Phaseno": null, "LocationPolygon": "", "RelatedTask": "", "DTG": "", "Remarks": "" }
+  ],
+  "UnitData": [
+    { "UnitName": "", "Phaseno": null, "LocationPolygon": "", "RelatedTask": "", "DTG": "", "Remarks": "" }
+  ],
+  "SitInfo": [
+    { "UnitName": "", "Ensit": "", "OwnSit": "" }
+  ],
+  "OwnSitInfo": [
+    { "UnitName": "", "OwnSit": "", "SubUnit": "", "Task": "" }
+  ],
+  "ComdElectr": [
+    { "HQName": "", "PhNum": "", "Loc": "", "Remarks": "" }
+  ]
+}

@@ -4,9 +4,49 @@
     {
       "name": "opord-test-console",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "python", "webapp/server.py"],
+      "runtimeArgs": [
+        "run",
+        "python",
+        "webapp/server.py"
+      ],
       "port": 8000,
       "autoPort": true
+    },
+    {
+      "name": "opord-test-console-8010",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "run",
+        "python",
+        "webapp/server.py",
+        "--port",
+        "8010"
+      ],
+      "port": 8010
+    },
+    {
+      "name": "wargaming-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "cwd": "New/Wargaming-UI",
+      "port": 5174
+    },
+    {
+      "name": "opord-multiagent-pipeline",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "LLM_SERVING.multiagent_server"
+      ],
+      "cwd": "New",
+      "port": 8002
     }
   ]
 }

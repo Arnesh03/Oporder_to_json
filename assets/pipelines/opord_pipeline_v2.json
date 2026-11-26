@@ -1,0 +1,694 @@
+{
+  "name": "OPORD -> ten-table record",
+  "schema": "opord_db_v2",
+  "description": "Four strategies for filling the ten DB-from-Op-Order tables from an operation order. Declared in app/pipeline_spec.py and executed by app/strategies.py, so this file is the pipeline, not a picture of it.",
+  "step_kinds": {
+    "model": "a request to the language model",
+    "deterministic": "ordinary code",
+    "gate": "a decision that can stop work or reject a value",
+    "artifact": "something produced and kept"
+  },
+  "target": {
+    "tables": [
+      {
+        "name": "MetaData",
+        "cardinality": "object",
+        "attributes": [
+          "UnitName",
+          "PlayerName",
+          "OwnEn",
+          "OpOrdNumber",
+          "OpOrdInfo",
+          "Mission",
+          "NoOfPhases",
+          "PrelimOps"
+        ],
+        "coded_attributes": [
+          "OwnEn"
+        ],
+        "time_attributes": []
+      },
+      {
+        "name": "PrelimOpsInfo",
+        "cardinality": "array",
+        "attributes": [
+          "UnitName",
+          "PrelimOps",
+          "Task",
+          "TaskedUnit",
+          "DTG",
+          "Remarks"
+        ],
+        "coded_attributes": [
+          "Task"
+        ],
+        "time_attributes": [
+          "DTG"
+        ]
+      },
+      {
+        "name": "PhaseInfo",
+        "cardinality": "array",
+        "attributes": [
+          "UnitName",
+          "PhNumer",
+          "Task"
+        ],
+        "coded_attributes": [
+          "Task"
+        ],
+        "time_attributes": []
+      },
+      {
+        "name": "Tasking",
+        "cardinality": "array",
+        "attributes": [
+          "Phaseno",
+          "UnitName",
+          "Task",
+          "RelatedTo",
+          "RelatedToPuropse",
+          "RelatedFrom",
+          "Objective",
+          "TimingType",
+          "DTG",
+          "SuccessSignal",
+          "Formation",
+          "StartLoc",
+          "Remarks"
+        ],
+        "coded_attributes": [
+          "Task",
+          "RelatedToPuropse",
+          "TimingType",
+          "Formation"
+        ],
+        "time_attributes": [
+          "DTG"
+        ]
+      },
+      {
+        "name": "Grouping",
+        "cardinality": "array",
+        "attributes": [
+          "UnitName",
+          "Qty",
+          "GroupedTo",
+          "Phaseno",
+          "Duration",
+          "FromDTG",
+          "ToDTG",
+          "DTG",
+          "GroupedUnit",
+          "Remarks"
+        ],
+        "coded_attributes": [
+          "Duration"
+        ],
+        "time_attributes": [
+          "FromDTG",
+          "ToDTG"
+        ]
+      },
+      {
+        "name": "AreaDefining",
+        "cardinality": "array",
+        "attributes": [
+          "AreaType",
+          "Phaseno",
+          "LocationPolygon",
+          "RelatedTask",
+          "DTG",
+          "Remarks"
+        ],
+        "coded_attributes": [
+          "AreaType"
+        ],
+        "time_attributes": [
+          "DTG"
+        ]
+      },
+      {
+        "name": "UnitData",
+        "cardinality": "array",
+        "attributes": [
+          "UnitName",
+          "Phaseno",
+          "LocationPolygon",
+          "RelatedTask",
+          "DTG",
+          "Remarks"
+        ],
+        "coded_attributes": [],
+        "time_attributes": [
+          "DTG"
+        ]
+      },
+      {
+        "name": "SitInfo",
+        "cardinality": "array",
+        "attributes": [
+          "UnitName",
+          "Ensit",
+          "OwnSit"
+        ],
+        "coded_attributes": [],
+        "time_attributes": []
+      },
+      {
+        "name": "OwnSitInfo",
+        "cardinality": "array",
+        "attributes": [
+          "UnitName",
+          "OwnSit",
+          "SubUnit",
+          "Task"
+        ],
+        "coded_attributes": [
+          "Task"
+        ],
+        "time_attributes": []
+      },
+      {
+        "name": "ComdElectr",
+        "cardinality": "array",
+        "attributes": [
+          "HQName",
+          "PhNum",
+          "Loc",
+          "Remarks"
+        ],
+        "coded_attributes": [],
+        "time_attributes": []
+      }
+    ],
+    "attribute_count": 63
+  },
+  "strategies": {
+    "whole": {
+      "title": "Whole order, one pass per table",
+      "v1_name": "single call",
+      "model_calls": "10",
+      "summary": "Each of the ten tables is asked for separately, and every pass is given the entire order. No paragraph boundary survives into the answer, so nothing can be traced back to where it was read.",
+      "weakness": "invents rows nothing supports, and guesses coded attributes",
+      "step_counts": {
+        "deterministic": 4,
+        "model": 1,
+        "gate": 1,
+        "artifact": 1
+      },
+      "stages": [
+        {
+          "id": "read",
+          "title": "Read",
+          "steps": [
+            {
+              "id": "load",
+              "kind": "deterministic",
+              "title": "Load the order",
+              "fn": "app.pipeline._resolve_opord_path",
+              "detail": ".docx or .txt, resolved from an example id or a path"
+            }
+          ]
+        },
+        {
+          "id": "extract",
+          "title": "Ten model calls",
+          "steps": [
+            {
+              "id": "template",
+              "kind": "deterministic",
+              "title": "Print the form blank first",
+              "fn": "app.schema_v2.template",
+              "detail": "the record starts as all ten tables, empty, so a pass that returns nothing leaves an empty table rather than a missing one"
+            },
+            {
+              "id": "per_table",
+              "kind": "model",
+              "title": "One request per table",
+              "fn": "app.table_agents.extract_table",
+              "detail": "the whole order plus one table's attributes, types and codes",
+              "count": 10
+            },
+            {
+              "id": "recode",
+              "kind": "deterministic",
+              "title": "Recode Task from the row's own words",
+              "fn": "app.table_agents._recode_task",
+              "detail": "the model returned a near-constant Task code across runs, so the code is derived from the row text instead"
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "title": "Assemble",
+          "steps": [
+            {
+              "id": "derive",
+              "kind": "deterministic",
+              "title": "Derive the coded attributes",
+              "fn": "app.grounded.task_code",
+              "detail": "Task, TimingType, Duration, Phaseno and the date-time groups are computed from the paragraph rather than asked for — a 4B model does not classify a three-code field reliably",
+              "tables": [
+                "Tasking",
+                "PhaseInfo",
+                "Grouping",
+                "PrelimOpsInfo"
+              ]
+            },
+            {
+              "id": "validate",
+              "kind": "gate",
+              "title": "Validate against the specification",
+              "fn": "app.schema_v2.validate",
+              "detail": "cardinality, then declared attribute types, then the closed code lists; a value outside an open list is a warning, outside a closed one an error"
+            },
+            {
+              "id": "record",
+              "kind": "artifact",
+              "title": "The ten-table record",
+              "detail": "schema_v2 template, every table present"
+            }
+          ]
+        }
+      ]
+    },
+    "grounded": {
+      "title": "Paragraph-anchored, span-verified",
+      "v1_name": "staged four-pass",
+      "model_calls": "one per (routed group, table) — 15 on OO33",
+      "summary": "The order's outline is a grammar. Split it into paragraphs, send each group to the tables its position can feed, ask the model only for the free text over that group alone, and keep a value only if its paragraph supports it.",
+      "weakness": "needs an outline it can parse; an order with neither Word headings nor numbered sections extracts almost nothing",
+      "step_counts": {
+        "deterministic": 7,
+        "gate": 3,
+        "model": 1,
+        "artifact": 2
+      },
+      "stages": [
+        {
+          "id": "read",
+          "title": "Read and split",
+          "steps": [
+            {
+              "id": "load",
+              "kind": "deterministic",
+              "title": "Load the order",
+              "fn": "app.pipeline._resolve_opord_path",
+              "detail": ".docx or .txt, resolved from an example id or a path"
+            },
+            {
+              "id": "segment",
+              "kind": "deterministic",
+              "title": "Segment into paragraphs",
+              "fn": "app.doc_blocks.segment",
+              "detail": "numbered paragraphs, each with its heading path; the outline is read from Word styles or from the order's own numbering"
+            }
+          ]
+        },
+        {
+          "id": "route",
+          "title": "Route by position",
+          "steps": [
+            {
+              "id": "route",
+              "kind": "deterministic",
+              "title": "Decide which tables each group can feed",
+              "fn": "app.grounded.route",
+              "detail": "EXECUTION > A Company > Grouping feeds Grouping; the same sentence under Tasks feeds Tasking; ADMINISTRATION feeds nothing"
+            },
+            {
+              "id": "unroutable",
+              "kind": "gate",
+              "title": "A group routed nowhere produces nothing",
+              "detail": "recorded in the mapping with the reason, rather than guessed at"
+            }
+          ]
+        },
+        {
+          "id": "propose",
+          "title": "Ask the model for the free text only",
+          "steps": [
+            {
+              "id": "template",
+              "kind": "deterministic",
+              "title": "Print the form blank first",
+              "fn": "app.schema_v2.template",
+              "detail": "the record starts as all ten tables, empty, so a pass that returns nothing leaves an empty table rather than a missing one"
+            },
+            {
+              "id": "ask",
+              "kind": "model",
+              "title": "One request per (group, table)",
+              "fn": "app.grounded._ask",
+              "detail": "a few hundred characters instead of the whole order; the model is asked only for the open-vocabulary attributes and must name the paragraph each row came from",
+              "tables": [
+                "Tasking",
+                "Grouping",
+                "PrelimOpsInfo",
+                "OwnSitInfo",
+                "ComdElectr"
+              ]
+            },
+            {
+              "id": "rules",
+              "kind": "deterministic",
+              "title": "Read the regular attributes from the line's grammar",
+              "fn": "app.grounded._tasking",
+              "detail": "unit from the heading, phase from the line's prefix, action from its verb, objective from its noun phrase, time from app.dtg",
+              "tables": [
+                "Tasking",
+                "Grouping",
+                "PhaseInfo",
+                "MetaData",
+                "SitInfo"
+              ]
+            },
+            {
+              "id": "derive_tables",
+              "kind": "deterministic",
+              "title": "Derive the tables that follow from the others",
+              "fn": "app.grounded._area_defining",
+              "detail": "an area exists because a task takes it; a unit exists because the order gives it a heading or groups from it",
+              "tables": [
+                "AreaDefining",
+                "UnitData"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "title": "Verify and assemble",
+          "steps": [
+            {
+              "id": "span_gate",
+              "kind": "gate",
+              "title": "Span check",
+              "fn": "app.grounded.Builder.verified",
+              "detail": "a model-proposed value is kept only if the paragraph it cites contains it (verbatim) or supports it (as an ordered subsequence of its words); otherwise the attribute is left empty"
+            },
+            {
+              "id": "derive",
+              "kind": "deterministic",
+              "title": "Derive the coded attributes",
+              "fn": "app.grounded.task_code",
+              "detail": "Task, TimingType, Duration, Phaseno and the date-time groups are computed from the paragraph rather than asked for — a 4B model does not classify a three-code field reliably",
+              "tables": [
+                "Tasking",
+                "PhaseInfo",
+                "Grouping",
+                "PrelimOpsInfo"
+              ]
+            },
+            {
+              "id": "validate",
+              "kind": "gate",
+              "title": "Validate against the specification",
+              "fn": "app.schema_v2.validate",
+              "detail": "cardinality, then declared attribute types, then the closed code lists; a value outside an open list is a warning, outside a closed one an error"
+            },
+            {
+              "id": "record",
+              "kind": "artifact",
+              "title": "The ten-table record",
+              "detail": "schema_v2 template, every table present"
+            },
+            {
+              "id": "mapping",
+              "kind": "artifact",
+              "title": "Paragraph -> cell mapping",
+              "fn": "app.grounded._mapping",
+              "detail": "every cell's source paragraph, every paragraph's cells, and the reason for each paragraph that produced none"
+            }
+          ]
+        }
+      ]
+    },
+    "per_unit": {
+      "title": "One agent per unit",
+      "v1_name": "per-unit agents",
+      "model_calls": "1 + N",
+      "summary": "A roster pass lists the units, then one agent reads each unit's own paragraphs and nothing else. It scales with the order of battle rather than with the length of the order.",
+      "weakness": "an agent reading one unit's paragraphs cannot see the phase timeline or the document-level tables, so MetaData, SitInfo and PhaseInfo stay empty",
+      "step_counts": {
+        "deterministic": 5,
+        "gate": 7,
+        "model": 1,
+        "artifact": 1
+      },
+      "stages": [
+        {
+          "id": "read",
+          "title": "Read and split",
+          "steps": [
+            {
+              "id": "load",
+              "kind": "deterministic",
+              "title": "Load the order",
+              "fn": "app.pipeline._resolve_opord_path",
+              "detail": ".docx or .txt, resolved from an example id or a path"
+            },
+            {
+              "id": "segment",
+              "kind": "deterministic",
+              "title": "Segment into paragraphs",
+              "fn": "app.doc_blocks.segment",
+              "detail": "numbered paragraphs, each with its heading path; the outline is read from Word styles or from the order's own numbering"
+            }
+          ]
+        },
+        {
+          "id": "roster",
+          "title": "Who is in this order?",
+          "steps": [
+            {
+              "id": "roster",
+              "kind": "deterministic",
+              "title": "List the units",
+              "fn": "app.strategies.roster",
+              "detail": "every heading under EXECUTION that names a unit, plus the sub-units named inside a grouping line"
+            },
+            {
+              "id": "roster_empty",
+              "kind": "gate",
+              "title": "No units found -> stop",
+              "detail": "returns the empty template rather than guessing a roster"
+            }
+          ]
+        },
+        {
+          "id": "agents",
+          "title": "One agent per unit",
+          "steps": [
+            {
+              "id": "template",
+              "kind": "deterministic",
+              "title": "Print the form blank first",
+              "fn": "app.schema_v2.template",
+              "detail": "the record starts as all ten tables, empty, so a pass that returns nothing leaves an empty table rather than a missing one"
+            },
+            {
+              "id": "unit_agent",
+              "kind": "model",
+              "title": "Extract for one unit",
+              "fn": "app.grounded._ask",
+              "detail": "that unit's paragraphs only",
+              "tables": [
+                "Tasking",
+                "Grouping"
+              ],
+              "count": "N"
+            }
+          ]
+        },
+        {
+          "id": "gates",
+          "title": "Four gates on every cross-unit claim",
+          "steps": [
+            {
+              "id": "gate_quote",
+              "kind": "gate",
+              "title": "The quote is in the order",
+              "fn": "app.grounded.Builder.verified"
+            },
+            {
+              "id": "gate_names",
+              "kind": "gate",
+              "title": "The quote names the other unit",
+              "fn": "app.grounded.units_in",
+              "detail": "RelatedTo is set only from a unit the line itself names"
+            },
+            {
+              "id": "gate_self",
+              "kind": "gate",
+              "title": "The other unit is not this unit",
+              "fn": "app.grounded.same_unit"
+            },
+            {
+              "id": "gate_dupe",
+              "kind": "gate",
+              "title": "Not a duplicate of a claim already made",
+              "fn": "app.strategies._dedupe_rows"
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "title": "Assemble",
+          "steps": [
+            {
+              "id": "span_gate",
+              "kind": "gate",
+              "title": "Span check",
+              "fn": "app.grounded.Builder.verified",
+              "detail": "a model-proposed value is kept only if the paragraph it cites contains it (verbatim) or supports it (as an ordered subsequence of its words); otherwise the attribute is left empty"
+            },
+            {
+              "id": "derive",
+              "kind": "deterministic",
+              "title": "Derive the coded attributes",
+              "fn": "app.grounded.task_code",
+              "detail": "Task, TimingType, Duration, Phaseno and the date-time groups are computed from the paragraph rather than asked for — a 4B model does not classify a three-code field reliably",
+              "tables": [
+                "Tasking",
+                "PhaseInfo",
+                "Grouping",
+                "PrelimOpsInfo"
+              ]
+            },
+            {
+              "id": "validate",
+              "kind": "gate",
+              "title": "Validate against the specification",
+              "fn": "app.schema_v2.validate",
+              "detail": "cardinality, then declared attribute types, then the closed code lists; a value outside an open list is a warning, outside a closed one an error"
+            },
+            {
+              "id": "record",
+              "kind": "artifact",
+              "title": "The ten-table record",
+              "detail": "schema_v2 template, every table present"
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "title": "Grounded, supplemented per unit only where it came up short",
+      "v1_name": "hybrid",
+      "model_calls": "grounded + 1 (+ N)",
+      "summary": "Run grounded, take an independent roster, and compare. If grounded produced no rows for a unit the roster names, send an agent for that unit alone. Grounded's record is authoritative and is never overwritten.",
+      "weakness": "on an order grounded already covers, the supplement never fires and the hybrid is grounded plus the cost of the roster pass",
+      "step_counts": {
+        "deterministic": 5,
+        "gate": 3,
+        "model": 1,
+        "artifact": 1
+      },
+      "stages": [
+        {
+          "id": "primary",
+          "title": "Grounded, in full",
+          "steps": [
+            {
+              "id": "grounded",
+              "kind": "deterministic",
+              "title": "Run the grounded pipeline",
+              "fn": "app.grounded.run",
+              "detail": "its record is the record"
+            }
+          ]
+        },
+        {
+          "id": "gate",
+          "title": "Did it miss anybody?",
+          "steps": [
+            {
+              "id": "roster",
+              "kind": "deterministic",
+              "title": "Independent roster",
+              "fn": "app.strategies.roster"
+            },
+            {
+              "id": "missing",
+              "kind": "deterministic",
+              "title": "Units with no row in the record",
+              "fn": "app.strategies.missing_units"
+            },
+            {
+              "id": "supplement_gate",
+              "kind": "gate",
+              "title": "Fewer than SUPPLEMENT_MIN_EXTRA_UNITS missing -> return grounded untouched",
+              "detail": "the gate is the cost control: on an order grounded covers, the agents are never paid for"
+            }
+          ]
+        },
+        {
+          "id": "supplement",
+          "title": "Only for the units that are missing",
+          "steps": [
+            {
+              "id": "unit_agent",
+              "kind": "model",
+              "title": "One agent per missing unit",
+              "fn": "app.grounded._ask",
+              "detail": "seeded with the phases grounded already found — the one thing a unit's own paragraphs cannot reveal",
+              "tables": [
+                "Tasking",
+                "Grouping"
+              ],
+              "count": "N missing"
+            },
+            {
+              "id": "merge",
+              "kind": "deterministic",
+              "title": "Merge, grounded authoritative",
+              "fn": "app.strategies._merge_supplement",
+              "detail": "missing units added whole; a row is added only where the record has none for that unit and phase; nothing existing is overwritten"
+            }
+          ]
+        },
+        {
+          "id": "finish",
+          "title": "Assemble",
+          "steps": [
+            {
+              "id": "span_gate",
+              "kind": "gate",
+              "title": "Span check",
+              "fn": "app.grounded.Builder.verified",
+              "detail": "a model-proposed value is kept only if the paragraph it cites contains it (verbatim) or supports it (as an ordered subsequence of its words); otherwise the attribute is left empty"
+            },
+            {
+              "id": "derive",
+              "kind": "deterministic",
+              "title": "Derive the coded attributes",
+              "fn": "app.grounded.task_code",
+              "detail": "Task, TimingType, Duration, Phaseno and the date-time groups are computed from the paragraph rather than asked for — a 4B model does not classify a three-code field reliably",
+              "tables": [
+                "Tasking",
+                "PhaseInfo",
+                "Grouping",
+                "PrelimOpsInfo"
+              ]
+            },
+            {
+              "id": "validate",
+              "kind": "gate",
+              "title": "Validate against the specification",
+              "fn": "app.schema_v2.validate",
+              "detail": "cardinality, then declared attribute types, then the closed code lists; a value outside an open list is a warning, outside a closed one an error"
+            },
+            {
+              "id": "record",
+              "kind": "artifact",
+              "title": "The ten-table record",
+              "detail": "schema_v2 template, every table present"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

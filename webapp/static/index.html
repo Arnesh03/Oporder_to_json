@@ -95,13 +95,15 @@
             </label>
           </div>
           <label class="field">
-            <span>Extraction strategy</span>
+            <span>Extraction</span>
             <div class="segmented" id="opord-mode">
-              <button type="button" data-mode="single" class="is-active">Single call</button>
-              <button type="button" data-mode="staged">Staged &middot; 4 calls</button>
+              <button type="button" data-mode="grounded" class="is-active">Staged &middot; paragraph mapping</button>
+              <button type="button" data-mode="per_unit">Per unit &middot; one agent per unit</button>
+              <button type="button" data-mode="hybrid">Hybrid &middot; staged + per-unit gate</button>
+              <button type="button" data-mode="tables">Single call &middot; whole order per table</button>
             </div>
           </label>
-          <p id="opord-mode-hint" class="hint">One request for the whole document. Faster, and better on mission fields.</p>
+          <p id="opord-mode-hint" class="hint">Segments the order into paragraphs with their heading path, routes each to the tables its position can feed, asks the model only for the free text over that paragraph alone, then keeps a value only if the paragraph it cites actually supports it. Returns the paragraph&rarr;cell mapping as well as the record.</p>
           <div class="actions">
             <p id="opord-note" class="note"></p>
             <button id="opord-run" class="btn-primary" type="button">Convert <kbd class="shortcut"></kbd></button>

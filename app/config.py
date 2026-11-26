@@ -12,7 +12,7 @@ except Exception:
 
 RAG_DOCS_DIR = ROOT_DIR / "assets" / "rag_docs"
 
-SCHEMA_JSON_PATH = ROOT_DIR / "assets" / "schema" / "battalion_opord_schema_v1.json"
+SCHEMA_JSON_PATH = ROOT_DIR / "assets" / "schema" / "opord_db_schema_v2.json"
 LEXICON_JSON_PATH = ROOT_DIR / "assets" / "lexicon" / "battalion_opord_lexicon_v1.json"
 
 VECTOR_BACKEND = os.getenv("VECTOR_BACKEND", "chroma").lower()
