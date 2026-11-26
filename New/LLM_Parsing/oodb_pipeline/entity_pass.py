@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from segment import Node
+from .segment import Node
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent if (Path(__file__).resolve().parent.parent.parent / "schema").exists() else Path(__file__).resolve().parent.parent
 ORBAT_PATH = REPO_ROOT / "stores" / "orbat_registry.json"
@@ -127,8 +127,12 @@ def annotate(nodes: list[Node], registry: EntityRegistry | None = None) -> list[
 if __name__ == "__main__":
     import argparse
 
-    from ingest import ingest
-    from segment import segment
+    # Run this as a module, not a script:
+    #     python -m LLM_Parsing.oodb_pipeline.entity_pass --help
+    # The package's imports are relative, so executing the file directly
+    # has no parent package and cannot resolve them.
+    from .ingest import ingest
+    from .segment import segment
 
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("path")

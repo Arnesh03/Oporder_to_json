@@ -151,7 +151,11 @@ def nodes_by_table(nodes: list[Node]) -> dict[str, list[Node]]:
 if __name__ == "__main__":
     import argparse
 
-    from ingest import ingest
+    # Run this as a module, not a script:
+    #     python -m LLM_Parsing.oodb_pipeline.segment --help
+    # The package's imports are relative, so executing the file directly
+    # has no parent package and cannot resolve them.
+    from .ingest import ingest
 
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("path")

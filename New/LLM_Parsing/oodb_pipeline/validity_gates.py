@@ -44,7 +44,7 @@ from typing import Any
 
 from jsonschema.validators import validator_for
 
-from normalize import UNIT_FIELD_NAMES, INT_CODE_FIELD_NAMES, is_dtg_field
+from .normalize import UNIT_FIELD_NAMES, INT_CODE_FIELD_NAMES, is_dtg_field
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent if (Path(__file__).resolve().parent.parent.parent / "schema").exists() else Path(__file__).resolve().parent.parent
 SCHEMA_PATH = REPO_ROOT / "schema" / "oodb_schema_v2.0.json"

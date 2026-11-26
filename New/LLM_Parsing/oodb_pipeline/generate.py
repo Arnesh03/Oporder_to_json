@@ -28,8 +28,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from entity_pass import AnnotatedNode
-from normalize import Normalizer
+from .entity_pass import AnnotatedNode
+from .normalize import Normalizer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent if (Path(__file__).resolve().parent.parent.parent / "schema").exists() else Path(__file__).resolve().parent.parent
 SCHEMA_PATH = REPO_ROOT / "schema" / "oodb_schema_v2.0.json"
@@ -424,7 +424,7 @@ def evidence_check(table_name: str, value: Any, nodes: list[AnnotatedNode], norm
         # rule-based transforms: DTG reformatting / unit canonicalization / int-code
         # lookup all change the surface form on purpose, so a direct substring
         # match against the raw source text is not expected.
-        from normalize import DTG_FIELD_NAMES, UNIT_FIELD_NAMES, INT_CODE_FIELD_NAMES
+        from .normalize import DTG_FIELD_NAMES, UNIT_FIELD_NAMES, INT_CODE_FIELD_NAMES
 
         if field_name in DTG_FIELD_NAMES:
             digits = re.sub(r"[^0-9A-Z]", "", text_value.upper())
@@ -462,9 +462,13 @@ def _aliases_for(normalizer: Normalizer, unit_ref: str) -> list[str]:
 if __name__ == "__main__":
     import argparse
 
-    from ingest import ingest
-    from segment import segment
-    from entity_pass import annotate
+    # Run this as a module, not a script:
+    #     python -m LLM_Parsing.oodb_pipeline.generate --help
+    # The package's imports are relative, so executing the file directly
+    # has no parent package and cannot resolve them.
+    from .ingest import ingest
+    from .segment import segment
+    from .entity_pass import annotate
 
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("path")

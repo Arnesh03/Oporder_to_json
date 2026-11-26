@@ -18,12 +18,12 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
 
-from entity_pass import EntityRegistry, annotate
-from generate import DEFAULT_MODEL, TABLE_NAMES, call_model, evidence_check
-from ingest import ingest
-from normalize import Normalizer
-from segment import segment
-from validity_gates import GateError, run_all_gates
+from .entity_pass import EntityRegistry, annotate
+from .generate import DEFAULT_MODEL, TABLE_NAMES, call_model, evidence_check
+from .ingest import ingest
+from .normalize import Normalizer
+from .segment import segment
+from .validity_gates import GateError, run_all_gates
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent if (Path(__file__).resolve().parent.parent.parent / "schema").exists() else Path(__file__).resolve().parent.parent
 

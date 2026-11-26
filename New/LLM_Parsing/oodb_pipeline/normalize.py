@@ -27,7 +27,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from entity_pass import EntityRegistry
+from .entity_pass import EntityRegistry
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent if (Path(__file__).resolve().parent.parent.parent / "schema").exists() else Path(__file__).resolve().parent.parent
 TIMING_CODES_PATH = REPO_ROOT / "schema" / "codebooks" / "timing_codes.json"

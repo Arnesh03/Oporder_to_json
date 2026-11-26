@@ -183,5 +183,13 @@ ungrounded Support Company rows below.
   masked by an empty `New/ollama.py`, which `sys.path` resolved to ahead of the
   real package — so installing `ollama` would not have helped. The import now
   happens at the two `chat` call sites, and the stub is gone.
+- **`oodb_pipeline` imports relatively now.** Its modules used to import each
+  other absolutely (`from generate import ...`), which only resolved because
+  `oodb_pipeline/__init__.py` inserted its own directory and `New/` into
+  `sys.path` at import time — so importing `LLM_Parsing` mutated the path for
+  the whole process, and any module next to it could shadow a real package.
+  That path surgery is gone. The modules' CLIs are now run with `-m`, e.g.
+  `python -m LLM_Parsing.oodb_pipeline.run_pipeline --help`, not as loose
+  scripts.
 - **`LLM_Parsing/config.py` assigns `LLM_TEMPERATURE` twice** (lines 22-23). The
   second wins, so the effective temperature is 0.0; line 22 is dead.

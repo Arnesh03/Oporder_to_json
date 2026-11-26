@@ -5,18 +5,12 @@ Parth Pitrubhakta's 9-stage OODB v2.0 Knowledge Extraction Pipeline.
 Ingest -> Segment -> Entity Pass -> Constrained Generation -> Normalize -> 6 Validity Gates -> Export.
 """
 
-import os
-import sys
-from pathlib import Path
-
-# Ensure this directory and root are in sys.path for internal module imports
-_CURRENT_DIR = Path(__file__).resolve().parent
-_REPO_ROOT = _CURRENT_DIR.parent.parent
-
-if str(_CURRENT_DIR) not in sys.path:
-    sys.path.insert(0, str(_CURRENT_DIR))
-if str(_REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(_REPO_ROOT))
+# This package used to insert its own directory and New/ into sys.path, because
+# its modules imported each other absolutely (`from generate import ...`), which
+# only resolves when the package directory is itself on the path.  Those imports
+# are relative now, so the path surgery is gone: importing LLM_Parsing no longer
+# mutates sys.path for the whole process, and no module outside this package can
+# be shadowed by a file that happens to sit next to it.
 
 from .run_pipeline import run as run_oodb_pipeline, main as run_oodb_cli
 from .ingest import ingest, IngestResult
