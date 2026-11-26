@@ -1,11 +1,25 @@
-# OPORD → JSON (Battalion) — RAG Pipeline v1
+# OPORD → JSON (Battalion)
 
-This repo converts **battalion-level OPORD text (.docx)** into **strict JSON** using:
+This repo converts **battalion-level OPORD text (`.docx`)** into **strict JSON**.
 
-- Retrieval-Augmented Generation (RAG) over doctrine/schema/lexicon/examples
-- LLM inference (OpenRouter / Groq / Ollama / Gold baseline)
-- Validation (shape + semantic/lexicon)
-- Logging to SQLite + optional saving predictions to files
+The target is the **ten-table DB-from-Op-Order schema**
+(`assets/schema/opord_db_schema_v2.json`): MetaData, PrelimOpsInfo, PhaseInfo, Tasking,
+Grouping, AreaDefining, UnitData, SitInfo, OwnSitInfo and ComdElectr. The v1 path, which
+targeted a single nested 19-section record, is retired under `legacy/v1/` — kept because the
+Semester I measurements were produced by it and the v2 gold was migrated from its gold files.
+
+Three lanes read an order. They exist to be compared, not ranked:
+
+| lane | entry point | how it reads the order |
+|---|---|---|
+| **Whole-order RAG** | `scripts/run_example.py` | retrieval over doctrine / schema / lexicon / examples, then one pass per table over the whole order |
+| **Span-grounded** | `scripts/run_grounded.py` | paragraphs routed to the tables they can feed; a value survives only if the paragraph it cites supports it |
+| **Multi-agent, per unit** | `New/LLM_SERVING` + the Wargaming UI | one agent per unit, peer judging, an audit trail, served to a browser UI |
+
+`scripts/compare_strategies_v2.py` runs the first two (and two more) against the same order.
+
+Shared machinery: LLM inference (OpenRouter / Groq / Ollama / gold replay), validation
+(shape + semantic/lexicon), and run logging to SQLite.
 
 ---
 
@@ -18,7 +32,12 @@ This repo converts **battalion-level OPORD text (.docx)** into **strict JSON** u
   - `assets/rag_docs/` — reference markdown docs
   - `assets/examples/<EX_ID>/` — example OPORD `.docx` + gold `.json`
   - `assets/validators/` — validator logic (shape + semantic)
-- `scripts/` — runner scripts (example run, batch eval, retriever test)
+- `scripts/` — runner scripts (example run, grounded run, router training, evaluation)
+- `legacy/v1/` — the retired nested-record pipeline, kept for the Semester I measurements
+  (`legacy/v1/README.md` says what moved and why)
+- `New/` — the multi-agent serving layer and the Wargaming UI it feeds. Only the integration
+  layer written for this project is tracked here; see `New/INTEGRATION.md`
+- `docs/` — write-ups and evaluation decks
 - `results/` — run artifacts (pred JSON files, metrics)
 - `opord2json.db` — SQLite run log (generated artifacts)
 
@@ -193,15 +212,19 @@ OPORD_ROUTER=union uv run python scripts/run_grounded.py OO33_unprotected
 **Command:**
 
 ```bash
-QUIET=1 PIPELINE_STRICT=0 uv run python scripts/run_batch_eval.py
+QUIET=1 PIPELINE_STRICT=0 uv run python legacy/v1/run_batch_eval.py
 ```
+
+> This is the **v1** batch evaluation, and it scores against the retired nested record. It moved
+> to `legacy/v1/` with the rest of that lane; `scripts/compare_strategies_v2.py` (A3) is the
+> ten-table equivalent.
 
 **Outputs:**
 
 - `results_model_eval.csv`
 - `results_model_eval.json`
 
-> Note: examples come from `EXAMPLES` (comma-separated, default `BN_OPORD_EASY_3`); the model list is `runs` in `scripts/run_batch_eval.py`.
+> Note: examples come from `EXAMPLES` (comma-separated, default `BN_OPORD_EASY_3`); the model list is `runs` in `legacy/v1/run_batch_eval.py`.
 
 ---
 
@@ -296,6 +319,66 @@ Each round measures accuracy on a dev split, mines the failures into corrected e
 Accepted versions are written to `assets/eval/learned_hints.json`, which `app/learned_hints.py` feeds into the classification and extraction prompts on the next run — so an improvement applies without retraining. `LEARNED_HINTS=0` ignores the file, which is how you measure a baseline.
 
 Every round is appended to `logs/evaluation.log`, with `history.json`, `report.md` and `state.json` under `results/auto_improve/`. `--budget` caps the number of LLM requests, and the splits and baselines persist, so a run cut short by the daily quota carries on where it stopped.
+
+---
+
+### J) Multi-agent lane, and the Wargaming UI it serves
+
+Two processes. The pipeline first:
+
+```bash
+cd New && ../.venv/bin/python -m LLM_SERVING.multiagent_server
+```
+
+Then the UI:
+
+```bash
+cd New/Wargaming-UI && npm install && npm run dev
+```
+
+The pipeline serves `http://127.0.0.1:8002`, the UI `http://localhost:5174`, and Vite proxies
+`/api/v1/opord` between them. The badge in the UI's title bar reads the pipeline's status before
+you upload anything, so a missing model server is visible rather than silent.
+
+**What it does differently.** The other two lanes read the order as a document. This one reads it
+as a set of units: a deterministic sieve finds the subordinate units and slices the order into
+their text, one agent is created per unit, each agent answers only from its own slice, and peers
+judge each other's rows — every committed change is recorded in an audit trail with the unit that
+proposed it. Rows a unit's slice cannot support are flagged `grounded: false` rather than kept.
+
+Four endpoints under `/api/v1/opord`:
+
+| endpoint | purpose |
+|---|---|
+| `GET pipeline-status` | whether the pipeline imports **and** the model server answers |
+| `POST extract-text` | decrypt and read an order; survey its units without calling a model |
+| `POST multiagent-parse` | run the agents over text |
+| `POST unit-pipeline` | run the agents over an uploaded file, and return all ten tables |
+
+Measured on `assets/examples/OO33_unprotected/OO33_unprotected.docx` with `llama3.2`:
+
+```
+7 units found, Artillery gated by the sieve at zero model cost
+16 tasks, 11 committed peer changes, 1 row gated
+11 of 16 tasks timed - 5 stated in the order, 6 inherited from the unit each supports
+67 columns, 73 rows across the ten tables
+~35 s end to end
+```
+
+A supporting unit rarely carries its own DTG, because its time is the supported unit's time.
+Timing propagates along that relation for exactly two passes, so chains resolve but cannot loop,
+and an inherited time is marked `ET` and names its source. No start is invented to match a
+deadline: `by` and `NLT` are ends, and an order that states no start shows none.
+
+Requires a local Ollama with the model named by `OLLAMA_MODEL` (default `llama3.2`). Point the UI
+at another pipeline host with `VITE_PIPELINE_TARGET=http://host:8002 npm run dev`.
+
+> **Scope.** Only the integration layer written for this project is tracked in this repo — the
+> `LLM_SERVING` adapter, its routes, and the four new `opOrder` components. The Wargaming UI
+> itself and `LLM_Parsing` are a teammate's codebase and are not published here, so the commands
+> above assume a checkout that already has them. There is no TimingAgent in the pipeline: the
+> propagation described above is deterministic, and `pipeline-status` reports `timing_agent:
+> false`. Full description, measurements and known gaps: `New/INTEGRATION.md`.
 
 ---
 
