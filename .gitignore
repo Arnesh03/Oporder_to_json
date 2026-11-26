@@ -37,6 +37,11 @@ New/*
 # import.  __pycache__/ is excluded by the rule at the top of this file.
 !New/LLM_Parsing/
 
+# An empty stub that satisfies the module-level `import ollama` in
+# LLM_Parsing/oodb_pipeline/generate.py, which LLM_Parsing/__init__.py reaches
+# eagerly.  Without it a fresh clone cannot import the package at all.
+!New/ollama.py
+
 !New/LLM_SERVING/
 New/LLM_SERVING/*
 !New/LLM_SERVING/__init__.py
