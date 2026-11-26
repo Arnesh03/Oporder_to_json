@@ -1,0 +1,248 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.25rem 0.5rem;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: transparent;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-bottom: 0.75rem;
+}
+
+.title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: 0.01em;
+  color: #1e293b;
+}
+
+.subtitleHint {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+/* Custom scrollbar */
+.grid::-webkit-scrollbar {
+  width: 5px;
+}
+
+.grid::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 99px;
+}
+
+.grid::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 99px;
+}
+
+.grid::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Row wrapper with hover highlight */
+.row {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.25rem 0.35rem;
+  border-radius: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.row:hover {
+  background: #f1f5f9;
+}
+
+.selectedBoxRow {
+  background: #f0f7ff !important;
+}
+
+/* Dictateable body fields: stacked label on top, textarea below */
+.dictateableRow {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0.3rem !important;
+  align-items: stretch !important;
+}
+
+.leftContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.left {
+  font-size: 0.72rem;
+  color: #475569;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.activeLabel {
+  color: #0066cc;
+}
+
+.right,
+.rightArea {
+  width: 100%;
+}
+
+.inputWrapper {
+  position: relative;
+  width: 100%;
+}
+
+.input {
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  color: #1e293b;
+  font-family: inherit;
+  width: 100%;
+  height: 26px;
+  transition: all 0.15s ease;
+}
+
+.textarea {
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 4px;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #1e293b;
+  font-family: inherit;
+  width: 100%;
+  resize: none;
+  transition: all 0.15s ease;
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: #0066cc;
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15);
+}
+
+/* Active dictation field */
+.dictationActive {
+  border-color: #0066cc !important;
+  box-shadow: 0 0 0 2px rgba(0, 102, 204, 0.15) !important;
+  background: #ffffff !important;
+}
+
+.boxLoadingOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: #0066cc;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.inlineSpinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #bae6fd;
+  border-top-color: #0087e0;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.fieldError {
+  display: block;
+  font-size: 0.7rem;
+  color: #dc2626;
+  margin-top: 0.2rem;
+  font-weight: 500;
+}
+
+.inputError {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1.5px rgba(220, 38, 38, 0.25) !important;
+}
+
+.divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 0.35rem 0;
+  flex-shrink: 0;
+}
+
+.bottomActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.bottomBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: #0066cc;
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.bottomBtn:hover {
+  background: #0052a3;
+  transform: translateY(-1px);
+}
+
+.bottomBtn:active {
+  transform: translateY(0);
+}

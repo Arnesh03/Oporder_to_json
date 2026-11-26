@@ -59,20 +59,9 @@ New/LLM_SERVING/routes/*
 !New/LLM_SERVING/routes/__init__.py
 !New/LLM_SERVING/routes/routes_multiagent.py
 
+# The Wargaming UI, whole.  New/Wargaming-UI/.gitignore governs what is kept
+# out inside it: node_modules, dist, .env, config.json, certs and keys.
 !New/Wargaming-UI/
-New/Wargaming-UI/*
-!New/Wargaming-UI/src/
-New/Wargaming-UI/src/*
-!New/Wargaming-UI/src/features/
-New/Wargaming-UI/src/features/*
-!New/Wargaming-UI/src/features/opOrder/
-New/Wargaming-UI/src/features/opOrder/*
-!New/Wargaming-UI/src/features/opOrder/pipeline.types.ts
-!New/Wargaming-UI/src/features/opOrder/pipelineApi.ts
-!New/Wargaming-UI/src/features/opOrder/PipelineProvenancePanel.tsx
-!New/Wargaming-UI/src/features/opOrder/PipelineProvenancePanel.module.css
-!New/Wargaming-UI/src/features/opOrder/PipelineControls.tsx
-!New/Wargaming-UI/src/features/opOrder/PipelineControls.module.css
 
 # downloaded datasets and generated corpora, not source
 data/

@@ -1,0 +1,65 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Machine-specific Configs
+config.json
+config.exampl
+public/config.json
+*.local.json
+.env
+.env.local
+.env.*.local
+
+# Production & Build outputs
+dist/
+dist-ssr/
+build/
+*.local
+
+# PyInstaller / Executable builds
+*.spec
+*.exe
+ngrok.zip
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+ENV/
+
+# Certificates & Local Configs
+certs/
+*.pem
+*.crt
+*.key
+serve.json
+scratch/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Editor & IDE directories
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Documentation working notes
+document/learning.md

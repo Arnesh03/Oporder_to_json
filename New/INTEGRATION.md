@@ -2,12 +2,10 @@
 
 The UI now runs on the multi-agent unit pipeline instead of guessing locally.
 
-> **What this repository tracks.** The parsing engine (`LLM_Parsing`, including
-> the multi-agent `unit_pipeline`) and the integration layer written for this
-> project: the `LLM_SERVING` adapter and routes below, and the four new
-> `opOrder` components. The Wargaming UI itself is a teammate's codebase and is
-> not published here, so the UI half of the run instructions below assumes a
-> checkout that already has it.
+> **What this repository tracks.** The whole stack: the parsing engine
+> (`LLM_Parsing`, with the multi-agent `unit_pipeline`), the serving layer
+> (`LLM_SERVING`), and the Wargaming UI. The run instructions below work from a
+> fresh clone; `node_modules` is not tracked, so `npm install` comes first.
 
 ## Run it
 
