@@ -1,0 +1,16 @@
+{
+  "description": "Int-coded Task vocabulary for oodb_schema_v2.0.json's Task fields (PrelimOpsInfo.Task, 'Phase Info'.Task, Tasking.Task). Codes marked known come directly from Json_1_OODB.pdf's examples; codes marked TBD are real task types the PDF names via '...etc' without assigning a number — do not invent a number for these, confirm against the full doctrine dictionary first.",
+  "known_codes": {
+    "1": "In reserve",
+    "2": "Capture"
+  },
+  "tbd_codes": [
+    "Provide Firebase"
+  ],
+  "trigger_keywords": {
+    "description": "Surface-form phrases in Opord free text that indicate a Tasking/Grouping/PrelimOpsInfo row is present, consumed by pipeline/entity_pass.py's trigger detector. Independent of the Task int-code vocabulary above.",
+    "tasking": ["will", "is to", "tasked to", "responsible for", "shall"],
+    "grouping": ["under command of", "under comd", "placed under", "attached to", "detached from", "OPCON", "TACON"],
+    "prelim_ops": ["warning order", "WARNO", "on order", "be prepared to", "rehearsal", "recce"]
+  }
+}

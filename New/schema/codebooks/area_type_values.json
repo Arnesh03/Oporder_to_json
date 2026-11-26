@@ -1,0 +1,4 @@
+{
+  "description": "oodb_schema_v2.0.json types 'Area Defining'.AreaType as a plain String (not an int code, unlike Task/Duration/RelatedToPuropse), per Json_1_OODB.pdf. This is the open-ended example list from the PDF ('FB/FUP/Objective….'), kept as a suggested-values reference for the entity pass and synthetic generator, not an enforced enum — validity_gates.py does not reject values outside this list.",
+  "example_values": ["FB", "FUP", "Objective"]
+}

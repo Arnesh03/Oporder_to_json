@@ -1,0 +1,10 @@
+{
+  "description": "Int-coded vocabulary for oodb_schema_v2.0.json's MetaData.'Own/En' field. Json_1_OODB.pdf's example is literally 'Blue, Red' with NO numeric codes given at all — unlike task_codes/duration_codes/related_to_purpose_codes, this codebook has zero confirmed codes from doctrine.",
+  "known_codes": {},
+  "tbd_codes": ["Blue", "Red"],
+  "working_assumption": {
+    "description": "Only used by training/synth_generator.py to produce runnable synthetic test data before real codes are confirmed. NOT to be treated as doctrine-confirmed, and validity_gates.py gate 6 does not enforce it (it enforces known_codes only, which is empty here) — flag and confirm the real mapping before relying on this for anything beyond pipeline smoke-testing.",
+    "1": "Blue",
+    "2": "Red"
+  }
+}

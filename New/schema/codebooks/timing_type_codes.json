@@ -1,0 +1,5 @@
+{
+  "description": "Int-coded vocabulary for oodb_schema_v2.0.json's Tasking.TimingType field. Json_1_OODB.pdf's example is 'DTG, NB, ….' — no numeric codes given, and 'NB' is not itself defined in the source document (possibly 'Not Before', a common military timing qualifier, but this is a guess, not a confirmed reading).",
+  "known_codes": {},
+  "tbd_codes": ["DTG", "NB (meaning unconfirmed — possibly 'Not Before')"]
+}

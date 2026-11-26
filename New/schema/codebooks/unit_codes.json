@@ -1,0 +1,25 @@
+{
+  "description": "Echelon abbreviations and canonicalization rules used to normalize raw unit-mention text into stores/orbat_registry.json unitRef values. Seed/first-pass list — extend as real orders surface new abbreviations.",
+  "echelons": [
+    { "code": "CORPS", "aliases": ["Corps", "Corps HQ"], "level": 1 },
+    { "code": "DIV", "aliases": ["Div", "Division", "Inf Div"], "level": 2 },
+    { "code": "BDE", "aliases": ["Bde", "Brigade", "Inf Bde", "Armd Bde"], "level": 3 },
+    { "code": "REGT", "aliases": ["Regt", "Regiment", "Armd Regt"], "level": 4 },
+    { "code": "BN", "aliases": ["Bn", "Battalion", "Inf Bn"], "level": 4 },
+    { "code": "COY", "aliases": ["Coy", "Company"], "level": 5 },
+    { "code": "SQN", "aliases": ["Sqn", "Squadron"], "level": 5 },
+    { "code": "PL", "aliases": ["Pl", "Platoon"], "level": 6 },
+    { "code": "SEC", "aliases": ["Sec", "Section"], "level": 7 }
+  ],
+  "arm_of_service_codes": [
+    { "code": "INF", "aliases": ["Infantry", "Inf"] },
+    { "code": "ARMD", "aliases": ["Armoured", "Armor", "Armd"] },
+    { "code": "ARTY", "aliases": ["Artillery", "Arty"] },
+    { "code": "ENGR", "aliases": ["Engineers", "Engr", "Sappers"] },
+    { "code": "SIG", "aliases": ["Signals", "Sig"] },
+    { "code": "AD", "aliases": ["Air Defence", "AD"] },
+    { "code": "AVN", "aliases": ["Aviation", "Avn"] },
+    { "code": "LOG", "aliases": ["Logistics", "Log", "Services"] }
+  ],
+  "canonicalization_rule": "unitRef = '<parent designation> <echelon code> <arm code>' where resolvable, e.g. '5 BN INF'; raw aliases resolved via stores/orbat_registry.json, this file supplies the token vocabulary the entity pass matches against."
+}

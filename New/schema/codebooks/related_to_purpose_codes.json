@@ -1,0 +1,8 @@
+{
+  "description": "Int-coded vocabulary for oodb_schema_v2.0.json's Tasking.RelatedToPuropse field (spelling preserved from Json_1_OODB.pdf). Only the codes the PDF actually gives a number for are listed under known_codes; the rest of the vocabulary is unspecified ('…') and must not be guessed.",
+  "known_codes": {
+    "1": "Attack",
+    "2": "In reserve"
+  },
+  "tbd_codes": []
+}

@@ -1,0 +1,968 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opord-extractor.local/schema/oodb_schema_v1.1.json",
+  "title": "Operation Order Database (OODB) Schema — SUPERSEDED",
+  "description": "SUPERSEDED by schema/oodb_schema_v2.0.json. This was a first-pass guess written before the OO11 doctrine reference (Json_1_OODB.pdf) was available, and its structure/field names do not match that reference. Kept only for history — no pipeline code targets this file anymore. First-pass fixed export schema for information extracted from an Operation Order (Opord). Field list and nesting are provisional pending OO11 doctrine confirmation (see IMPLEMENTATION_PLAN.md, section 7, open questions). Provenance (evidence spans, source node ids, confidence) is tracked in a separate store and is NOT part of this export schema.",
+  "$comment": "PLACEHOLDER: null-handling convention (omit key vs explicit null vs empty string) is an open decision \u2014 see schema/annotation_guideline.md. Provisionally every optional scalar below is typed [X, \"null\"] so the scorer can distinguish 'explicitly empty' from 'field not attempted'. This may change once the guideline is locked.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "metaData"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1",
+      "description": "Schema version this record was exported against."
+    },
+    "metaData": {
+      "$ref": "#/$defs/metaData"
+    },
+    "sitInfo": {
+      "$ref": "#/$defs/sitInfo"
+    },
+    "phaseInfo": {
+      "$ref": "#/$defs/phaseInfo"
+    },
+    "ownSitInfo": {
+      "$ref": "#/$defs/ownSitInfo"
+    },
+    "areas": {
+      "$ref": "#/$defs/areas"
+    },
+    "comdElectr": {
+      "$ref": "#/$defs/comdElectr"
+    },
+    "tasking": {
+      "$ref": "#/$defs/tasking"
+    },
+    "grouping": {
+      "$ref": "#/$defs/grouping"
+    },
+    "prelimOps": {
+      "$ref": "#/$defs/prelimOps"
+    }
+  },
+  "$defs": {
+    "nullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nodeRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Source paragraph/sub-paragraph node id this value was extracted from, e.g. '13(a)'. First-pass convenience pointer only \u2014 full provenance (exact span, confidence) lives in the separate provenance store, not here.",
+      "$comment": "Pattern is a placeholder; confirm against real Opord numbering once the 3 real orders are annotated. Allows numbered sub-paragraphs ('13(a)') as well as bare section-header labels ('MetaData') for facts that aren't tied to one sub-paragraph.",
+      "pattern": "^[A-Za-z0-9]+(\\([a-z0-9]+\\))*$|^$"
+    },
+    "dtg": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Date-Time Group, normalized. PLACEHOLDER FORMAT \u2014 target format not yet locked (see annotation_guideline.md DTG section). Currently accepting the classic military DTG pattern DDHHMMZ_MON_YY as a provisional constraint.",
+      "$comment": "e.g. '151400ZSEP26'. Confirm/replace once DTG normalization target format is decided.",
+      "pattern": "^[0-9]{6}Z[A-Z]{3}[0-9]{2}$"
+    },
+    "gridRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Grid reference string, e.g. from a gazetteer lookup. Format placeholder pending gazetteer schema."
+    },
+    "unitRef": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Canonical unit name as resolved against stores/orbat_registry.json. Raw text aliases are normalized upstream in the entity pass, not stored here."
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "refType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "e.g. 'map', 'order', 'sop', 'annex'."
+        },
+        "refId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceNode": {
+          "$ref": "#/$defs/nodeRef"
+        }
+      },
+      "required": [
+        "refType",
+        "refId",
+        "refTitle",
+        "sourceNode"
+      ]
+    },
+    "metaData": {
+      "type": "object",
+      "description": "Identifying/header information for the order.",
+      "additionalProperties": false,
+      "properties": {
+        "orderNumber": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "orderType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "OPORD",
+            "WARNO",
+            "FRAGO",
+            "OPLAN",
+            null
+          ],
+          "description": "PLACEHOLDER enum \u2014 extend as more order types are observed."
+        },
+        "classification": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "TOP SECRET",
+            "SECRET",
+            "CONFIDENTIAL",
+            "RESTRICTED",
+            "UNCLASSIFIED",
+            null
+          ]
+        },
+        "issuingHeadquarters": {
+          "$ref": "#/$defs/unitRef"
+        },
+        "originator": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "dtgIssued": {
+          "$ref": "#/$defs/dtg"
+        },
+        "placeOfIssue": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "timeZoneUsed": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "referenceMaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nullableString"
+          }
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference"
+          }
+        },
+        "sourceNode": {
+          "$ref": "#/$defs/nodeRef"
+        }
+      },
+      "required": [
+        "orderNumber",
+        "orderType",
+        "classification",
+        "issuingHeadquarters",
+        "originator",
+        "dtgIssued",
+        "placeOfIssue",
+        "timeZoneUsed",
+        "referenceMaps",
+        "references",
+        "sourceNode"
+      ]
+    },
+    "sitInfo": {
+      "type": "object",
+      "description": "Situation information: enemy, friendly, attachments/detachments, ground and weather.",
+      "additionalProperties": false,
+      "properties": {
+        "enemyForces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "summary": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "strength": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "disposition": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "capabilities": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "mostLikelyCourseOfAction": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "mostDangerousCourseOfAction": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "sourceNode": {
+              "$ref": "#/$defs/nodeRef"
+            }
+          },
+          "required": [
+            "summary",
+            "strength",
+            "disposition",
+            "capabilities",
+            "mostLikelyCourseOfAction",
+            "mostDangerousCourseOfAction",
+            "sourceNode"
+          ]
+        },
+        "friendlyForces": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "higherFormationMission": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "adjacentUnits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "unit": {
+                    "$ref": "#/$defs/unitRef"
+                  },
+                  "role": {
+                    "$ref": "#/$defs/nullableString"
+                  },
+                  "location": {
+                    "$ref": "#/$defs/gridRef"
+                  }
+                },
+                "required": [
+                  "unit",
+                  "role",
+                  "location"
+                ]
+              }
+            },
+            "supportingUnits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "unit": {
+                    "$ref": "#/$defs/unitRef"
+                  },
+                  "supportType": {
+                    "$ref": "#/$defs/nullableString"
+                  }
+                },
+                "required": [
+                  "unit",
+                  "supportType"
+                ]
+              }
+            },
+            "sourceNode": {
+              "$ref": "#/$defs/nodeRef"
+            }
+          },
+          "required": [
+            "higherFormationMission",
+            "adjacentUnits",
+            "supportingUnits",
+            "sourceNode"
+          ]
+        },
+        "attachmentsDetachments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unit": {
+                "$ref": "#/$defs/unitRef"
+              },
+              "changeType": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "attached",
+                  "detached",
+                  null
+                ]
+              },
+              "effectiveFrom": {
+                "$ref": "#/$defs/dtg"
+              },
+              "effectiveTo": {
+                "$ref": "#/$defs/dtg"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "unit",
+              "changeType",
+              "effectiveFrom",
+              "effectiveTo",
+              "sourceNode"
+            ]
+          }
+        },
+        "groundAndWeather": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "terrainSummary": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "weatherForecast": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "lightData": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "sunrise": {
+                  "$ref": "#/$defs/nullableString"
+                },
+                "sunset": {
+                  "$ref": "#/$defs/nullableString"
+                },
+                "moonrise": {
+                  "$ref": "#/$defs/nullableString"
+                },
+                "moonset": {
+                  "$ref": "#/$defs/nullableString"
+                },
+                "illuminationPct": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "sunrise",
+                "sunset",
+                "moonrise",
+                "moonset",
+                "illuminationPct"
+              ]
+            },
+            "sourceNode": {
+              "$ref": "#/$defs/nodeRef"
+            }
+          },
+          "required": [
+            "terrainSummary",
+            "weatherForecast",
+            "lightData",
+            "sourceNode"
+          ]
+        }
+      },
+      "required": [
+        "enemyForces",
+        "friendlyForces",
+        "attachmentsDetachments",
+        "groundAndWeather"
+      ]
+    },
+    "phaseInfo": {
+      "type": "object",
+      "description": "Operation phases.",
+      "additionalProperties": false,
+      "properties": {
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "phaseNumber": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "phaseName": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "startDtg": {
+                "$ref": "#/$defs/dtg"
+              },
+              "endDtg": {
+                "$ref": "#/$defs/dtg"
+              },
+              "objective": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "mainTasks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/nullableString"
+                }
+              },
+              "triggerCondition": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "phaseNumber",
+              "phaseName",
+              "startDtg",
+              "endDtg",
+              "objective",
+              "mainTasks",
+              "triggerCondition",
+              "sourceNode"
+            ]
+          }
+        }
+      },
+      "required": [
+        "phases"
+      ]
+    },
+    "ownSitInfo": {
+      "type": "object",
+      "description": "Own-side situation: disposition, strength, morale, logistics, readiness.",
+      "additionalProperties": false,
+      "properties": {
+        "disposition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "unit": {
+                "$ref": "#/$defs/unitRef"
+              },
+              "location": {
+                "$ref": "#/$defs/gridRef"
+              },
+              "role": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "unit",
+              "location",
+              "role",
+              "sourceNode"
+            ]
+          }
+        },
+        "strength": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "personnel": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "equipmentSummary": {
+              "$ref": "#/$defs/nullableString"
+            }
+          },
+          "required": [
+            "personnel",
+            "equipmentSummary"
+          ]
+        },
+        "moraleAndDiscipline": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "logisticsStatus": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "readinessState": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "sourceNode": {
+          "$ref": "#/$defs/nodeRef"
+        }
+      },
+      "required": [
+        "disposition",
+        "strength",
+        "moraleAndDiscipline",
+        "logisticsStatus",
+        "readinessState",
+        "sourceNode"
+      ]
+    },
+    "areas": {
+      "type": "object",
+      "description": "Geographic/tactical areas: AO, AI, objectives, boundaries.",
+      "additionalProperties": false,
+      "properties": {
+        "areaOfOperations": {
+          "$ref": "#/$defs/namedArea"
+        },
+        "areaOfInterest": {
+          "$ref": "#/$defs/namedArea"
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "gridReference": {
+                "$ref": "#/$defs/gridRef"
+              },
+              "description": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "name",
+              "gridReference",
+              "description",
+              "sourceNode"
+            ]
+          }
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "adjacentUnit": {
+                "$ref": "#/$defs/unitRef"
+              },
+              "boundaryDescription": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "adjacentUnit",
+              "boundaryDescription",
+              "sourceNode"
+            ]
+          }
+        },
+        "restrictedAreas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "restrictionType": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "gridReference": {
+                "$ref": "#/$defs/gridRef"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "name",
+              "restrictionType",
+              "gridReference",
+              "sourceNode"
+            ]
+          }
+        }
+      },
+      "required": [
+        "areaOfOperations",
+        "areaOfInterest",
+        "objectives",
+        "boundaries",
+        "restrictedAreas"
+      ]
+    },
+    "namedArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "boundaryDescription": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "gridReferences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gridRef"
+          }
+        },
+        "sourceNode": {
+          "$ref": "#/$defs/nodeRef"
+        }
+      },
+      "required": [
+        "name",
+        "boundaryDescription",
+        "gridReferences",
+        "sourceNode"
+      ]
+    },
+    "comdElectr": {
+      "type": "object",
+      "description": "Command and signal / electronic arrangements.",
+      "additionalProperties": false,
+      "properties": {
+        "commandPosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "designation": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "location": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "gridReference": {
+                "$ref": "#/$defs/gridRef"
+              },
+              "activeFrom": {
+                "$ref": "#/$defs/dtg"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "designation",
+              "location",
+              "gridReference",
+              "activeFrom",
+              "sourceNode"
+            ]
+          }
+        },
+        "successionOfCommand": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nullableString"
+          },
+          "description": "Ordered list of appointments/persons in succession order."
+        },
+        "signalPlan": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "primaryFrequency": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "alternateFrequency": {
+              "$ref": "#/$defs/nullableString"
+            },
+            "callSigns": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "unit": {
+                    "$ref": "#/$defs/unitRef"
+                  },
+                  "callSign": {
+                    "$ref": "#/$defs/nullableString"
+                  }
+                },
+                "required": [
+                  "unit",
+                  "callSign"
+                ]
+              }
+            },
+            "commsSchedule": {
+              "$ref": "#/$defs/nullableString"
+            }
+          },
+          "required": [
+            "primaryFrequency",
+            "alternateFrequency",
+            "callSigns",
+            "commsSchedule"
+          ]
+        },
+        "liaisonArrangements": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "sourceNode": {
+          "$ref": "#/$defs/nodeRef"
+        }
+      },
+      "required": [
+        "commandPosts",
+        "successionOfCommand",
+        "signalPlan",
+        "liaisonArrangements",
+        "sourceNode"
+      ]
+    },
+    "tasking": {
+      "type": "object",
+      "description": "Trigger-path section: assigned tasks per unit.",
+      "additionalProperties": false,
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "taskId": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "assignedUnit": {
+                "$ref": "#/$defs/unitRef"
+              },
+              "taskDescription": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "triggerCondition": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "deadlineDtg": {
+                "$ref": "#/$defs/dtg"
+              },
+              "priority": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  null
+                ]
+              },
+              "status": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "taskId",
+              "assignedUnit",
+              "taskDescription",
+              "triggerCondition",
+              "deadlineDtg",
+              "priority",
+              "status",
+              "sourceNode"
+            ]
+          }
+        }
+      },
+      "required": [
+        "tasks"
+      ]
+    },
+    "grouping": {
+      "type": "object",
+      "description": "Trigger-path section: task organization / unit groupings.",
+      "additionalProperties": false,
+      "properties": {
+        "taskOrganization": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "parentUnit": {
+                "$ref": "#/$defs/unitRef"
+              },
+              "subordinateUnits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/unitRef"
+                }
+              },
+              "attachments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/unitRef"
+                }
+              },
+              "detachments": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/unitRef"
+                }
+              },
+              "effectiveDtg": {
+                "$ref": "#/$defs/dtg"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "parentUnit",
+              "subordinateUnits",
+              "attachments",
+              "detachments",
+              "effectiveDtg",
+              "sourceNode"
+            ]
+          }
+        }
+      },
+      "required": [
+        "taskOrganization"
+      ]
+    },
+    "prelimOps": {
+      "type": "object",
+      "description": "Trigger-path section: preliminary/preparatory operations.",
+      "additionalProperties": false,
+      "properties": {
+        "warningOrdersIssued": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "woNumber": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "dtgIssued": {
+                "$ref": "#/$defs/dtg"
+              },
+              "summary": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "woNumber",
+              "dtgIssued",
+              "summary",
+              "sourceNode"
+            ]
+          }
+        },
+        "preparatoryActivities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "activity": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "responsibleUnit": {
+                "$ref": "#/$defs/unitRef"
+              },
+              "deadlineDtg": {
+                "$ref": "#/$defs/dtg"
+              },
+              "status": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "activity",
+              "responsibleUnit",
+              "deadlineDtg",
+              "status",
+              "sourceNode"
+            ]
+          }
+        },
+        "rehearsals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "dtg": {
+                "$ref": "#/$defs/dtg"
+              },
+              "location": {
+                "$ref": "#/$defs/nullableString"
+              },
+              "sourceNode": {
+                "$ref": "#/$defs/nodeRef"
+              }
+            },
+            "required": [
+              "type",
+              "dtg",
+              "location",
+              "sourceNode"
+            ]
+          }
+        }
+      },
+      "required": [
+        "warningOrdersIssued",
+        "preparatoryActivities",
+        "rehearsals"
+      ]
+    }
+  }
+}

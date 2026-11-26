@@ -1,0 +1,8 @@
+{
+  "description": "Int-coded vocabulary for oodb_schema_v2.0.json's Grouping.Duration field, per Json_1_OODB.pdf's example 'Full(1), Phase(2),…'.",
+  "known_codes": {
+    "1": "Full",
+    "2": "Phase"
+  },
+  "tbd_codes": []
+}
