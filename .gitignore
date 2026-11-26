@@ -24,8 +24,40 @@ results/
 # runtime logs (regenerated on every run)
 logs/
 
-# a teammate's separate codebase; the parts in use are vendored into app/multicall/
-New/
+# A teammate's separate codebase.  The folder stays out of this repository,
+# with one exception: the integration layer written for this project, which
+# New/INTEGRATION.md documents.  The rules below are an allowlist - every path
+# is named, so nothing else under New/ can be committed by accident.
+New/*
+!New/INTEGRATION.md
+
+!New/LLM_SERVING/
+New/LLM_SERVING/*
+!New/LLM_SERVING/__init__.py
+!New/LLM_SERVING/task_sync.py
+!New/LLM_SERVING/timing.py
+!New/LLM_SERVING/tables.py
+!New/LLM_SERVING/ingest.py
+!New/LLM_SERVING/multiagent_server.py
+!New/LLM_SERVING/routes/
+New/LLM_SERVING/routes/*
+!New/LLM_SERVING/routes/__init__.py
+!New/LLM_SERVING/routes/routes_multiagent.py
+
+!New/Wargaming-UI/
+New/Wargaming-UI/*
+!New/Wargaming-UI/src/
+New/Wargaming-UI/src/*
+!New/Wargaming-UI/src/features/
+New/Wargaming-UI/src/features/*
+!New/Wargaming-UI/src/features/opOrder/
+New/Wargaming-UI/src/features/opOrder/*
+!New/Wargaming-UI/src/features/opOrder/pipeline.types.ts
+!New/Wargaming-UI/src/features/opOrder/pipelineApi.ts
+!New/Wargaming-UI/src/features/opOrder/PipelineProvenancePanel.tsx
+!New/Wargaming-UI/src/features/opOrder/PipelineProvenancePanel.module.css
+!New/Wargaming-UI/src/features/opOrder/PipelineControls.tsx
+!New/Wargaming-UI/src/features/opOrder/PipelineControls.module.css
 
 # downloaded datasets and generated corpora, not source
 data/
