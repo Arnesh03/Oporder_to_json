@@ -31,6 +31,12 @@ logs/
 New/*
 !New/INTEGRATION.md
 
+# The parsing engine itself: the multi-agent unit pipeline and the lanes the
+# package's __init__ imports eagerly.  It is published whole because importing
+# LLM_Parsing.unit_pipeline triggers that __init__, so a partial copy will not
+# import.  __pycache__/ is excluded by the rule at the top of this file.
+!New/LLM_Parsing/
+
 !New/LLM_SERVING/
 New/LLM_SERVING/*
 !New/LLM_SERVING/__init__.py

@@ -35,8 +35,9 @@ Shared machinery: LLM inference (OpenRouter / Groq / Ollama / gold replay), vali
 - `scripts/` — runner scripts (example run, grounded run, router training, evaluation)
 - `legacy/v1/` — the retired nested-record pipeline, kept for the Semester I measurements
   (`legacy/v1/README.md` says what moved and why)
-- `New/` — the multi-agent serving layer and the Wargaming UI it feeds. Only the integration
-  layer written for this project is tracked here; see `New/INTEGRATION.md`
+- `New/` — the parsing engine (`LLM_Parsing/`, with the multi-agent `unit_pipeline/`) and the
+  serving layer that feeds the Wargaming UI. The UI itself is not tracked here; see
+  `New/INTEGRATION.md`
 - `docs/` — write-ups and evaluation decks
 - `results/` — run artifacts (pred JSON files, metrics)
 - `opord2json.db` — SQLite run log (generated artifacts)
@@ -373,10 +374,13 @@ deadline: `by` and `NLT` are ends, and an order that states no start shows none.
 Requires a local Ollama with the model named by `OLLAMA_MODEL` (default `llama3.2`). Point the UI
 at another pipeline host with `VITE_PIPELINE_TARGET=http://host:8002 npm run dev`.
 
-> **Scope.** Only the integration layer written for this project is tracked in this repo — the
-> `LLM_SERVING` adapter, its routes, and the four new `opOrder` components. The Wargaming UI
-> itself and `LLM_Parsing` are a teammate's codebase and are not published here, so the commands
-> above assume a checkout that already has them. There is no TimingAgent in the pipeline: the
+> **Scope.** The parsing engine is tracked here: `New/LLM_Parsing/`, whose `unit_pipeline/`
+> holds the orchestrator, the unit finder and slicer, the registry and the four agent types.
+> So is the integration layer — the `LLM_SERVING` adapter, its routes, and the four new
+> `opOrder` components. The **Wargaming UI itself is not published here**: it is a teammate's
+> codebase, so the second command above assumes a checkout that already has it. The engine is
+> published whole because `LLM_Parsing/__init__.py` imports its sibling lanes eagerly, so a
+> partial copy will not import. There is no TimingAgent in the pipeline: the
 > propagation described above is deterministic, and `pipeline-status` reports `timing_agent:
 > false`. Full description, measurements and known gaps: `New/INTEGRATION.md`.
 
