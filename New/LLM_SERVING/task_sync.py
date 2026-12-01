@@ -34,6 +34,10 @@ from typing import Any, Dict, List, Optional, Tuple
 # ---------------------------------------------------------------------------
 PHASE_PALETTE: List[str] = ["#d946ef", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"]
 
+# Qualifiers that describe when something *starts*.  The UI's start slot may only
+# ever carry one of these; a deadline qualifier (NLT, By, To) belongs in endType.
+START_QUALIFIERS = {"ST", "NB", "NET", "H HR", "FROM", "ON ORDER"}
+
 MONTHS: Dict[str, int] = {
     "JAN": 1, "FEB": 2, "MAR": 3, "APR": 4, "MAY": 5, "JUN": 6,
     "JUL": 7, "AUG": 8, "SEP": 9, "OCT": 10, "NOV": 11, "DEC": 12,
@@ -139,8 +143,16 @@ def parse_dtg(
     be resolved deterministically is left empty and ``syncedFrom`` says why - the
     caller never receives a guess dressed up as a reading.
     """
+    # ``timing_type`` is the canonical TimingType attribute: it describes the DTG
+    # the order actually stated, deadline or start alike.  The UI's ``timingType``
+    # is a different thing - the *start* qualifier, sitting above ``startTime`` in
+    # the Time cell with ``endType`` below it.  Seeding the start slot with a
+    # deadline qualifier made every "by 0100 hrs" row render a start deadline the
+    # order never gave, and print the same qualifier twice down the column.  Only
+    # a start-flavoured canonical value belongs here.
+    seed = (timing_type or "").strip()
     out = {
-        "timingType": (timing_type or "").strip(),
+        "timingType": seed if seed.upper() in START_QUALIFIERS else "",
         "startType": "",
         "startTime": "",
         "endType": "",
@@ -159,7 +171,7 @@ def parse_dtg(
 
     # "Be prepared" / "on orders" tasks never donate timing.
     if is_contingency(task_text, text):
-        out["timingType"] = out["timingType"] or "On Order"
+        out["timingType"] = "On Order"
         out["startText"] = text
         out["syncedFrom"] = "Contingency task - timing withheld"
         return out
@@ -220,7 +232,7 @@ def parse_dtg(
             out["endType"], out["endText"] = end_type, label
         else:
             out["startType"], out["startText"] = start_type or "NB", label
-        out["timingType"] = out["timingType"] or out["startType"] or out["endType"]
+        out["timingType"] = out["startType"]
         out["syncedFrom"] = "Textual DTG (no clock time in source)"
         return out
 
@@ -234,14 +246,14 @@ def parse_dtg(
         out["endType"] = end_type
         out["endTime"] = canonical
         out["endText"] = canonical
-        out["timingType"] = out["timingType"] or end_type
-        # Rule 1: a deadline on its own does not imply a start.
+        # Rule 1: a deadline on its own does not imply a start, so the start
+        # qualifier stays empty rather than echoing the deadline's.
         out["syncedFrom"] = "Explicit DTG (deadline only)"
     else:
         out["startType"] = start_type or "ST"
         out["startTime"] = canonical
         out["startText"] = canonical
-        out["timingType"] = out["timingType"] or out["startType"]
+        out["timingType"] = out["startType"]
         out["syncedFrom"] = "Explicit DTG"
     return out
 

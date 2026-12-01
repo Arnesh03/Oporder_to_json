@@ -126,7 +126,12 @@ def _inherit(row: Dict[str, Any], donor: Dict[str, Any], label: str) -> bool:
         changed = True
     if changed:
         row["syncedFrom"] = label
-        row["timingType"] = row.get("timingType") or "ET"
+        # The UI's ``timingType`` is the *start* qualifier.  Inheriting a
+        # sibling's end says nothing about when this task starts, so the start
+        # slot mirrors startType and stays empty unless a start was inherited
+        # too - otherwise every supporting unit showed "ET" above a blank start
+        # time, and "ET" twice down the Time column.
+        row["timingType"] = row.get("startType") or ""
     return changed
 
 

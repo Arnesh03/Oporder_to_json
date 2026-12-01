@@ -198,5 +198,12 @@ longer exist.)
   That path surgery is gone. The modules' CLIs are now run with `-m`, e.g.
   `python -m LLM_Parsing.oodb_pipeline.run_pipeline --help`, not as loose
   scripts.
+- **`timingType` is the UI's *start* qualifier.** It sits above `startTime` in
+  the Time cell, with `endType` below. Both the adapter and `timing.py` used to
+  fill it with the *end* qualifier, so every deadline row rendered `NLT` over a
+  blank start and printed `NLT` twice down the column, and every inherited row
+  did the same with `ET`. It now mirrors `startType` and stays empty when the
+  order states no start. The UI's two selects no longer invent one either: they
+  each carry a blank option, where they previously fell back to `ST` and `By`.
 - **`LLM_Parsing/config.py` assigns `LLM_TEMPERATURE` twice** (lines 22-23). The
   second wins, so the effective temperature is 0.0; line 22 is dead.

@@ -1103,9 +1103,11 @@ export function TaskSyncTable({
                         <div className={styles.timeSelectWrapper}>
                           <select
                             className={styles.timeTypeSelect}
-                            value={row.timingType || (rowIndex === 0 ? 'H Hr' : 'ST')}
+                            value={row.timingType || ''}
                             onChange={(e) => handleUpdateRow(row.id, 'timingType', e.target.value)}
                           >
+                            <option value="">–</option>
+                            <option value="On Order">On Order</option>
                             <option value="H Hr">H Hr</option>
                             <option value="ST">ST</option>
                             <option value="DTG">DTG</option>
@@ -1133,9 +1135,10 @@ export function TaskSyncTable({
                         <div className={styles.timeSelectWrapper}>
                           <select
                             className={styles.timeTypeSelect}
-                            value={row.endType || 'By'}
+                            value={row.endType || ''}
                             onChange={(e) => handleUpdateRow(row.id, 'endType', e.target.value)}
                           >
+                            <option value="">–</option>
                             <option value="By">By</option>
                             <option value="ET">ET</option>
                             <option value="To">To</option>
