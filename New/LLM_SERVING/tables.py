@@ -251,6 +251,28 @@ def _area_type(verb: str) -> str:
     return "Area"
 
 
+FORCE_NOUN = re.compile(
+    r"\b(?:enem(?:y|ies)|hostile|armour|armor|armoured|armored|mechani[sz]ed|"
+    r"infantry|artiller(?:y|ies)|troops?|forces?|elements?|detachments?|"
+    r"counter[\s-]?attack(?:ing|s)?|reinforcements?|"
+    r"battalions?|brigades?|compan(?:y|ies)|platoons?|regiments?|divisions?|"
+    r"sections?|squads?|columns?|bn|coy|pl)\b",
+    re.I,
+)
+
+
+def _names_a_force(objective: str) -> bool:
+    """
+    True when an objective names a body of troops rather than a place.
+
+    "Be prepared to engage oncoming enemy armour and any counterattack force"
+    has a perfectly good objective - but it is a force, not ground.  Area
+    Defining describes terrain, so putting that text in it draws an enemy
+    formation on the overlay as though it were a named area.
+    """
+    return bool(objective) and bool(FORCE_NOUN.search(objective))
+
+
 def build_area_defining(task_rows: List[Dict[str, Any]], prelim_ops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Every named place, classified by what the order does there.
@@ -304,6 +326,11 @@ def build_area_defining(task_rows: List[Dict[str, Any]], prelim_ops: List[Dict[s
         # place on the map; including it would put "operations" on the overlay
         # as though it were terrain.
         if row.get("grounded") is False:
+            continue
+        # An objective can be grounded in the order and still not be a place.
+        # A task aimed at a formation ("engage oncoming enemy armour and any
+        # counterattack force") defines no terrain, so it gets no area row.
+        if _names_a_force(_clean(row.get("objective"))):
             continue
         dtg = _clean(row.get("endTime")) or _clean(row.get("startTime"))
         note = row.get("syncedFrom", "") if str(row.get("syncedFrom", "")).startswith(("Sibling", "Phase")) else ""

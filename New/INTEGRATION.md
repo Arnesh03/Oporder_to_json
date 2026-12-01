@@ -198,6 +198,12 @@ longer exist.)
   That path surgery is gone. The modules' CLIs are now run with `-m`, e.g.
   `python -m LLM_Parsing.oodb_pipeline.run_pipeline --help`, not as loose
   scripts.
+- **Area Defining takes places, not formations.** An objective can be grounded
+  in the order and still not be terrain: `Be prepared to engage oncoming enemy
+  armour and any counterattack force` has a real objective, but it is a force.
+  Including it drew an enemy formation on the overlay as a named area, beside
+  Kigali West and Berm. `_names_a_force()` keeps such rows out, the same way an
+  ungrounded row is already kept out. On OO33 that is 14 rows down to 13.
 - **A null `Objective` is recovered from the source line.** The model returns
   the objective for a plainly-worded task but left it null in two shapes OO33
   contains: when it trails a timing clause (`Infiltrate NOT BEFORE last light
