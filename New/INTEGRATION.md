@@ -198,6 +198,16 @@ longer exist.)
   That path surgery is gone. The modules' CLIs are now run with `-m`, e.g.
   `python -m LLM_Parsing.oodb_pipeline.run_pipeline --help`, not as loose
   scripts.
+- **A null `Objective` is recovered from the source line.** The model returns
+  the objective for a plainly-worded task but left it null in two shapes OO33
+  contains: when it trails a timing clause (`Infiltrate NOT BEFORE last light
+  10 Feb 2025 hrs to selected rendezvous (RV)`) and when it sits behind a
+  contingency opener (`Be prepared to engage oncoming enemy armour and any
+  counterattack force`). `recover_objective()` strips the phase prefix,
+  contingency opener, trailing condition and timing clause, then reads the
+  phrase after the last place-introducing preposition. It reproduces all
+  eleven objectives the model already got right, so it is a recovery and not a
+  second guess, and rows carry `objectiveRecovered`.
 - **`timingType` is the UI's *start* qualifier.** It sits above `startTime` in
   the Time cell, with `endType` below. Both the adapter and `timing.py` used to
   fill it with the *end* qualifier, so every deadline row rendered `NLT` over a

@@ -548,6 +548,78 @@ def find_source_line(task: Dict[str, Any], unit_slice: Dict[str, Any]) -> str:
     return best_line if best_score >= 2 else ""
 
 
+PHASE_PREFIX = re.compile(r"^\s*phase\s+\d+\s*[.:]?\s*", re.I)
+CONTINGENCY_OPENER = re.compile(
+    r"^\s*(?:be\s+prepared\s+to|on\s+orders?\s+to|on\s+order\s+to|if\s+ordered\s+to)\s+", re.I
+)
+CONDITION_TAIL = re.compile(r"\s+if\s+assessed\b.*$|\s+if\s+ordered\b.*$", re.I)
+OBJ_TIMING_CLAUSE = re.compile(
+    r"\b(?:no[t]?\s+later\s+than|nlt|no[t]?\s+before|earliest\s+by|by|before)\b"
+    r"(?:\s+(?:last|first)\s+light)?"
+    r"(?:\s+(?:on\s+)?\d{1,2}\s+[A-Za-z]{3,9}\s+\d{2,4})?"
+    r"(?:\s+\d{3,4}\s*(?:hrs?|hours?|z)?)?"
+    r"(?:\s+(?:on\s+)?\d{1,2}\s+[A-Za-z]{3,9}\s+\d{2,4})?"
+    r"(?:\s*hrs?\b)?",
+    re.I,
+)
+OBJ_PLACE_PREP = re.compile(r"\b(?:at|on|to|into|towards?)\s+", re.I)
+OBJ_LEAD_PREP = re.compile(r"^\s*(?:to|at|on|for|of|into|towards?)\s+", re.I)
+OBJ_TRAIL = re.compile(r"[\s.,;:]+$")
+
+
+def recover_objective(task: Dict[str, Any], source_line: str) -> Tuple[str, str]:
+    """
+    Rebuild a missing ``Objective`` from the line the order actually wrote.
+
+    The model returns the objective for a plainly-worded task but leaves it null
+    in two shapes OO33 contains: when the objective trails a timing clause
+    ("Infiltrate NOT BEFORE last light 10 Feb 2025 hrs to selected rendezvous
+    (RV)") and when it sits behind a contingency opener ("Be prepared to engage
+    oncoming enemy armour and any counterattack force").  Both are recoverable
+    from the row's own source line without asking the model again.
+
+    The line is stripped of its phase prefix, contingency opener, trailing
+    condition and timing clause; what follows the task's verb is read, and
+    within that the phrase after the last place-introducing preposition - the
+    objective is the place the task acts on, so "roadblock at Flats" gives Flats
+    and "reserve to B Company attack on Kigali East" gives Kigali East.
+
+    Returns ``(objective, how)``; ``how`` is empty when nothing was recovered,
+    so a recovered value is never mistaken for an extracted one.
+    """
+    verb = _clean(task.get("Task"))
+    if not source_line or not verb:
+        return "", ""
+
+    text = PHASE_PREFIX.sub("", source_line.strip())
+    text = CONTINGENCY_OPENER.sub("", text)
+    text = CONDITION_TAIL.sub("", text)
+    text = OBJ_TIMING_CLAUSE.sub(" ", text)
+
+    words = [w for w in re.split(r"\s+", verb.strip()) if w]
+    match = None
+    for count in range(len(words), 0, -1):
+        pattern = r"\b" + r"\s+".join(re.escape(w) for w in words[:count]) + r"\w*\b"
+        match = re.search(pattern, text, re.I)
+        if match:
+            break
+    if not match:
+        return "", ""
+
+    rest = text[match.end():]
+    last = None
+    for found in OBJ_PLACE_PREP.finditer(rest):
+        last = found
+    if last:
+        rest = rest[last.end():]
+    rest = OBJ_LEAD_PREP.sub("", rest)
+    rest = OBJ_TRAIL.sub("", rest).strip()
+    rest = re.sub(r"\s{2,}", " ", rest)
+    if len(rest) < 3:
+        return "", ""
+    return rest, "recovered from the task's own source line"
+
+
 def recover_phase(task: Dict[str, Any], unit_slice: Dict[str, Any]) -> Tuple[Optional[int], str]:
     """
     Rebuild a missing ``Phaseno`` by walking the unit's own task lines.
@@ -673,6 +745,22 @@ def build_task_sync(
         else:
             row["grounded"] = True
 
+        # An objective the model left null is often still in the line it came
+        # from; recover it deterministically rather than re-prompting.
+        if not row.get("objective") and line:
+            found, how = recover_objective(source, line)
+            if found:
+                row["objective"] = found
+                row["objectiveRecovered"] = True
+                row["objectiveRecoveredHow"] = how
+                # build_payload serves registry["flat_tasks"], whose dicts are
+                # these same objects, so writing back keeps the canonical record
+                # and the UI payload saying the same thing.  The value is taken
+                # verbatim from the order's own line, and the row carries
+                # objectiveRecovered so it stays distinguishable from an
+                # extracted one.
+                source["Objective"] = found
+
         if isinstance(row.get("phaseno"), int) and row["phaseno"] > 0:
             continue
         recovered, how = recover_phase(source, unit_slice)
@@ -797,6 +885,7 @@ def build_task_sync(
         # say how much of the order carried no phase.
         "unphasedCount": len(filtered),
         "phaseRecoveredCount": sum(1 for r in rows if r.get("phaseRecovered")),
+        "objectiveRecoveredCount": sum(1 for r in rows if r.get("objectiveRecovered")),
         "timing": timing_summary,
     }
 
