@@ -128,12 +128,50 @@ class UnitSlicer:
         if has_task_verbs:
             return False, "Actionable tasks present in tasks slice"
 
-        # If tasks_text is empty, check if raw_text contains tactical verbs (e.g. Support Company)
+        # With no tasks slice, fall back to the unit's other text - but never to
+        # its grouping block.  Grouping records what a unit is given or lends
+        # out ("Antitank Platoon. Detach two x ATGM detachments to Commando
+        # Platoon"), and those verbs describe an attachment, not a task.  The
+        # slicer holds grouping apart from tasks precisely to stop that text
+        # becoming tasking; scanning full_text here put it straight back, so a
+        # unit whose only text was grouping passed the sieve and its agent
+        # invented tasks out of the attachment list.
+        grouping = (sliced.grouping_text or "").strip()
+
+        # Drop the unit's own header line and its name before scanning.  Several
+        # unit names contain a word that is also a tactical verb - "Support
+        # Company" carries "Support", "Commando Platoon" nearly carries one - so
+        # leaving the header in means a unit can be judged actionable purely on
+        # the strength of what it is called.
+        body_lines = raw.splitlines()
+        outside_grouping = "\n".join(body_lines[1:]) if len(body_lines) > 1 else ""
+        for name in (sliced.unit_name, sliced.raw_name):
+            if name and name.strip():
+                outside_grouping = re.sub(
+                    re.escape(name.strip()), " ", outside_grouping, flags=re.IGNORECASE
+                )
+
+        if grouping:
+            outside_grouping = outside_grouping.replace(grouping, " ")
+            # grouping_text can be re-joined differently from full_text, so drop
+            # its lines individually as well rather than trusting one replace.
+            for g_line in grouping.splitlines():
+                g_line = g_line.strip()
+                if g_line:
+                    outside_grouping = outside_grouping.replace(g_line, " ")
+
         has_raw_verbs = False
         for v_pat in cls.TACTICAL_ACTION_VERBS:
-            if re.search(v_pat, raw, re.IGNORECASE):
+            if re.search(v_pat, outside_grouping, re.IGNORECASE):
                 has_raw_verbs = True
                 break
+
+        grouping_only_verbs = False
+        if not has_raw_verbs and grouping:
+            for v_pat in cls.TACTICAL_ACTION_VERBS:
+                if re.search(v_pat, grouping, re.IGNORECASE):
+                    grouping_only_verbs = True
+                    break
 
         # Check if unit text only contains deferral phrases (e.g. Artillery)
         for p in cls.DEFERRAL_PATTERNS:
@@ -142,6 +180,8 @@ class UnitSlicer:
                     return True, "Tasks deferred to separate discussion/format"
 
         if not tasks and not has_raw_verbs:
+            if grouping_only_verbs:
+                return True, "No task lines: the unit's only tactical text is its grouping block"
             return True, "No actionable tactical tasks or phase paragraphs present"
 
         return False, "Actionable tasks present"

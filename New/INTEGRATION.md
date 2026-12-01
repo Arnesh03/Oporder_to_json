@@ -148,18 +148,25 @@ C Coy  Act as reserve   ET  110245 FEB 25   Sibling (D Coy)
 ```
 
 An `ET` time is inherited, not stated. The five that stay blank are correct:
-two are conditional ("Be prepared to…", which never takes a deadline), one is
-`NOT BEFORE last light` and carries no clock time at all, and two are the
-ungrounded Support Company rows below.
+two are conditional ("Be prepared to…", which never takes a deadline) and one
+is `NOT BEFORE last light`, which carries no clock time at all. (Two more were
+the ungrounded Support Company rows; the sieve now gates that unit, so they no
+longer exist.)
 
 ## Known gaps
 
-- **Three rows are not grounded in the order.** `Support Company`'s slice holds
-  grouping and *no task lines*, yet the agents produced three tasks for it —
-  leakage from its grouping text, the very thing the slicer separates to
-  prevent. Those rows are flagged `grounded: false` and kept out of Area
-  Defining. Worth fixing on the pipeline side: the sieve should gate a unit with
-  no task lines, as it gates Artillery.
+- ~~**Three rows are not grounded in the order.**~~ **Fixed in the sieve.**
+  `Support Company`'s slice holds grouping and *no task lines*, yet the agents
+  produced three tasks for it, leaked from its grouping text. Two faults in
+  `UnitSlicer.is_deferred_or_empty_unit`: with no tasks slice it scanned
+  `full_text`, which *includes* the grouping block, so `Detach two x ATGM
+  detachments to Commando Platoon` read as a task; and it scanned the unit's
+  own header, where the name `Support Company` matches the tactical verb
+  `Support`. It now scans the unit's text with the grouping block, the header
+  line and the unit's own name removed. Support Company is gated with
+  `No task lines: the unit's only tactical text is its grouping block`, at zero
+  model cost. OO33 goes from 16 tasks to 13, from 1 gated row to 2, and from
+  three `grounded: false` rows to none.
 - **Phase recovery is limited by the source.** A missing phase is rebuilt by
   walking the unit's own task lines, but Commando Platoon and Support Company
   have no phase headings in `OO33` at all — so their tasks stay in the
