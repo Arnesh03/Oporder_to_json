@@ -21,7 +21,7 @@ mismatch here shows up as a blank column there.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .task_sync import (
     PHASE_HEADING_RE,
@@ -273,6 +273,32 @@ def _names_a_force(objective: str) -> bool:
     return bool(objective) and bool(FORCE_NOUN.search(objective))
 
 
+DAY_HHMM_CANON = re.compile(r"\b(\d{2})([0-2]\d[0-5]\d)\b")
+HHMM_THEN_DAY = re.compile(
+    r"\b([0-2]?\d[0-5]\d)\s*(?:hrs?|hours?|z)?\b[^0-9]{0,12}?\b(\d{1,2})\b"
+)
+
+
+def _when(dtg: str) -> Optional[Tuple[str, str]]:
+    """
+    ``(day, hhmm)`` from either DTG spelling the two sections use, else None.
+
+    Preliminary Operations writes "2330 hrs 10 Feb 25"; the unit's own task line
+    resolves to "102330 FEB 25".  Both name one moment, so an area row has to be
+    able to tell that they do.
+    """
+    text = _clean(dtg)
+    if not text:
+        return None
+    m = DAY_HHMM_CANON.search(text)
+    if m:
+        return m.group(1), m.group(2)
+    m = HHMM_THEN_DAY.search(text)
+    if m:
+        return m.group(2).zfill(2), m.group(1).zfill(4)
+    return None
+
+
 def build_area_defining(task_rows: List[Dict[str, Any]], prelim_ops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """
     Every named place, classified by what the order does there.
@@ -282,6 +308,7 @@ def build_area_defining(task_rows: List[Dict[str, Any]], prelim_ops: List[Dict[s
     """
     rows: List[Dict[str, Any]] = []
     seen: set = set()
+    placed: Dict[Any, Dict[str, Any]] = {}
 
     def add(area_type: str, phase: Any, location: str, task: str, dtg: str, remarks: str) -> None:
         location = _clean(location)
@@ -290,6 +317,25 @@ def build_area_defining(task_rows: List[Dict[str, Any]], prelim_ops: List[Dict[s
         key = (location.lower(), str(phase), _clean(task).lower())
         if key in seen:
             return
+
+        # The order states a preliminary operation twice - once in EXECUTION ->
+        # General, once in the unit's own task lines - and it may name the place
+        # differently each time ("Area Flat", then "Flats").  That is one
+        # roadblock, so one area: a row is also a duplicate when the same unit's
+        # same task is already placed at the same moment.  Keyed on the moment,
+        # not the phase, because two objectives can share a phase and must both
+        # survive.
+        moment = _when(dtg)
+        task_key = (_clean(task).lower(), moment) if moment else None
+        if task_key and task_key in placed:
+            first = placed[task_key]
+            if _clean(first["values"]["Location/Polygon"]).lower() != location.lower():
+                note = 'Also written "%s" in the order.' % location
+                existing = _clean(first["values"].get("Remarks"))
+                if note not in existing:
+                    first["values"]["Remarks"] = ("%s %s" % (existing, note)).strip()
+            return
+
         seen.add(key)
         rows.append(
             _row(
@@ -305,6 +351,8 @@ def build_area_defining(task_rows: List[Dict[str, Any]], prelim_ops: List[Dict[s
                 f"area-{len(rows) + 1}",
             )
         )
+        if task_key:
+            placed[task_key] = rows[-1]
 
     for record in prelim_ops or []:
         place = ""

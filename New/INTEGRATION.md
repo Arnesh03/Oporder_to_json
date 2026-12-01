@@ -198,6 +198,16 @@ longer exist.)
   That path surgery is gone. The modules' CLIs are now run with `-m`, e.g.
   `python -m LLM_Parsing.oodb_pipeline.run_pipeline --help`, not as loose
   scripts.
+- **One preliminary operation, one area row.** The order states a preliminary
+  operation twice - in EXECUTION → General and again in the unit's own task
+  lines - and may name the place differently each time: `roadblock at Area
+  Flat` and `roadblock at Flats` are one roadblock. The place-based dedup could
+  not see that, so the overlay carried both. An area row is now also a
+  duplicate when the same unit's same task is already placed at the same
+  moment, which needs the two DTG spellings (`2330 hrs 10 Feb 25` and
+  `102330 FEB 25`) read as one time. The surviving row keeps the alternate
+  name in its Remarks rather than losing it. Keyed on the moment, not the
+  phase: two objectives can share a phase and must both survive.
 - **Area Defining takes places, not formations.** An objective can be grounded
   in the order and still not be terrain: `Be prepared to engage oncoming enemy
   armour and any counterattack force` has a real objective, but it is a force.
